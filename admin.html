@@ -45,7 +45,7 @@
   })();
   </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Dashboard Admin — PT. Depo PRG</title>
+<title>Dashboard Admin — PT. Digital PRG</title>
 <link rel="icon" type="image/png" sizes="192x192" href="logo-192.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="logo-32.png" />
 <link rel="apple-touch-icon" href="logo-192.png" />
@@ -53,39 +53,41 @@
 <meta name="theme-color" content="#14264A" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="PT. Depo PRG" />
+<meta name="apple-mobile-web-app-title" content="PT. Digital PRG" />
 <meta name="mobile-web-app-capable" content="yes" />
 <script>(function(){try{var t=JSON.parse(localStorage.getItem("rakabu_theme"));if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
-<link rel="stylesheet" href="style.css?v=47" />
+<link rel="stylesheet" href="style.css?v=48" />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
-<link rel="stylesheet" href="style-v43.css?v=47" />
-<link rel="stylesheet" href="style-v44.css?v=47" />
-<link rel="stylesheet" href="style-v46.css?v=47" />
-<script src="adapt.js?v=47"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
+<link rel="stylesheet" href="style-v43.css?v=48" />
+<link rel="stylesheet" href="style-v44.css?v=48" />
+<link rel="stylesheet" href="style-v46.css?v=48" />
+<link rel="stylesheet" href="style-v48.css?v=48" />
+<script src="adapt.js?v=48"></script>
 </head>
 <body class="pg-admin">
-<div id="app-loading-screen" class="ld" role="status" aria-live="polite" aria-label="Memuat halaman">
-  <span class="ld__glow ld__glow--a" aria-hidden="true"></span><span class="ld__glow ld__glow--b" aria-hidden="true"></span>
-  <div class="ld__grid" aria-hidden="true"></div>
-  <div class="ld__inner">
-    <div class="ld__logo">
-      <span class="ld__ring" aria-hidden="true"></span><span class="ld__pulse" aria-hidden="true"></span>
-      <span class="ld__tile"><img src="logo-192.png" alt="" width="72" height="72" /></span>
+<div id="app-loading-screen" class="dl" role="status" aria-live="polite" aria-label="Memuat halaman">
+  <div class="dl__bg" aria-hidden="true"><i class="dl__orb dl__orb--a"></i><i class="dl__orb dl__orb--b"></i><i class="dl__grid"></i></div>
+  <div class="dl__stage">
+    <div class="dl__core" aria-hidden="true">
+      <svg class="dl__radar" viewBox="0 0 200 200"><circle class="r1" cx="100" cy="100" r="98"/><circle class="r2" cx="100" cy="100" r="76"/><circle class="r3" cx="100" cy="100" r="54"/><path class="tick" d="M100 -2v10M100 192v10M-2 100h10M192 100h10"/></svg>
+      <span class="dl__sweep"></span>
+      <span class="dl__orbit"><i></i></span>
+      <span class="dl__ping"></span><span class="dl__ping dl__ping--2"></span>
+      <span class="dl__tile"><img src="logo-192.png" alt="" width="86" height="86" /></span>
     </div>
-    <h2 class="ld__brand">PT. Depo PRG</h2>
-    <p class="ld__tag">Absensi Digital &middot; Portal Karyawan</p>
-    <ul class="ld__steps" aria-hidden="true">
-      <li class="ld-step" data-ld-step><i></i>GPS</li>
-      <li class="ld-step" data-ld-step><i></i>Data</li>
-      <li class="ld-step" data-ld-step><i></i>Jadwal</li>
-      <li class="ld-step" data-ld-step><i></i>Siap</li>
-    </ul>
-    <div class="ld__meter">
-      <div class="ld__meter-top"><span id="loading-status-text">Menyiapkan lokasi GPS</span><b id="loading-progress-percent">0%</b></div>
-      <div class="ld__track"><div class="ld__bar" id="loading-progress-bar"></div></div>
+    <h2 class="dl__brand"><b>PT.</b> Digital PRG</h2>
+    <p class="dl__tag">Absensi Digital<span></span>Portal Karyawan</p>
+    <div class="dl__hud">
+      <div class="dl__hud-top"><span id="loading-status-text">Menyiapkan lokasi GPS</span><b id="loading-progress-percent">0%</b></div>
+      <ul class="dl__segs" aria-hidden="true">
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>GPS</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Data</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Jadwal</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Siap</span></li>
+      </ul>
     </div>
-    <p class="ld__credit">Dikembangkan oleh tim <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></p>
+    <p class="dl__credit">Dikembangkan oleh tim <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></p>
   </div>
 </div>
 <a class="skip-link" href="#main">Langsung ke konten utama</a>
@@ -98,7 +100,7 @@
         <img src="logo-192.png" alt="" class="brand-mark__img" />
       </span>
       <div class="brand-text">
-        <h1>PT. Depo PRG</h1>
+        <h1>PT. Digital PRG</h1>
         <p>Admin HR</p>
       </div>
     </div>
@@ -621,14 +623,25 @@
   <div class="modal">
     <div class="modal__head"><h2>Ubah Lokasi Kantor</h2><button class="icon-btn" id="office-location-close" aria-label="Tutup">✕</button></div>
     <form id="office-location-form" novalidate>
-      <p class="fine-print">Koordinat ini menentukan titik pusat radius absensi. Semua karyawan akan mengikuti titik baru setelah disimpan.</p>
-      <label for="office-paste">Tempel dari Google Maps (link panjang atau koordinat)</label>
+      <p class="fine-print">Geser peta sampai pin merah tepat di titik absen. Lingkaran biru = radius absensi. Titik abu-abu = lokasi sebelumnya.</p>
+      <div class="lp">
+        <div class="lp__map" id="office-map" role="application" aria-label="Peta pemilih titik absen"></div>
+        <p class="lp__moved" id="office-moved"></p>
+        <div class="lp__actions">
+          <div class="lp__seg" role="group" aria-label="Jenis peta">
+            <button type="button" id="office-layer-map" aria-pressed="true">🗺️ Peta</button>
+            <button type="button" id="office-layer-sat" aria-pressed="false">🛰️ Satelit</button>
+          </div>
+          <button type="button" class="lp__btn" id="office-here-btn">🎯 Lokasi saya</button>
+        </div>
+      </div>
+      <label for="office-paste">Atau tempel dari Google Maps</label>
       <div style="display:flex;gap:.5em">
-        <input id="office-paste" type="text" placeholder="-6.456874, 106.729983  atau  https://www.google.com/maps/...@-6.45,106.72" style="flex:1" />
-        <button type="button" class="btn btn--ghost btn--sm" id="office-paste-btn">Baca</button>
+        <input id="office-paste" type="text" autocomplete="off" placeholder="-6,4568354, 106,7299746  ·  GPVH+7X9  ·  link Maps" style="flex:1" />
+        <button type="button" class="lp__btn" id="office-paste-btn">📋 Tempel</button>
       </div>
       <p class="fine-print text-sm" id="office-paste-status" style="min-height:1.2em"></p>
-      <button type="button" class="btn btn--ghost btn--block" id="office-use-my-location-btn">📡 Kalibrasi di Lokasi (berdiri di titik absen, ±20 detik)</button>
+      <button type="button" class="lp__btn" style="width:100%;white-space:normal" id="office-use-my-location-btn">📡 Kalibrasi di Lokasi (berdiri di titik absen, ±20 detik)</button>
       <p class="fine-print text-sm" id="office-geo-status" style="min-height:1.2em"></p>
       <div class="field-row mt-1">
         <div><label for="office-lat">Latitude</label><input id="office-lat" type="text" inputmode="decimal" placeholder="-6.4569020" required /></div>
@@ -645,8 +658,12 @@
       <input id="office-maps-url" type="url" placeholder="https://maps.app.goo.gl/..." />
       <p class="fine-print">Kosongkan untuk membuat link otomatis dari koordinat di atas.</p>
       <p class="fine-print" id="office-location-error" style="display:none;color:var(--danger-600);font-weight:600"></p>
-      <div style="display:flex;gap:.8em;margin-top:1em">
-        <button type="button" class="btn btn--danger-ghost btn--sm" id="office-reset-default-btn">Kembalikan ke Default</button>
+      <div class="lp__sync">
+        <p class="fine-print" style="margin:0 0 .5em"><b>Penting:</b> pengaturan ini tersimpan di browser perangkat ini. Agar <b>semua HP karyawan</b> memakai titik yang sama, salin kode di bawah ke <code>config.js</code> lalu unggah ke GitHub (naikkan <code>SETTINGS_VERSION</code>).</p>
+        <button type="button" class="lp__btn" style="width:100%" id="office-copy-config-btn">📋 Salin kode untuk config.js</button>
+      </div>
+      <div class="lp__foot">
+        <button type="button" class="btn btn--danger-ghost btn--sm" id="office-reset-default-btn">Default</button>
         <button type="submit" class="btn btn--primary" style="flex:1">Simpan Lokasi</button>
       </div>
     </form>
@@ -688,17 +705,18 @@
 
 <div id="toast-region" class="toast-region" aria-live="polite"></div>
 
-<script src="config.js?v=47"></script>
-<script src="store.js?v=47"></script>
-<script src="demo-data.js?v=47"></script>
-<script src="ui-common.js?v=47"></script>
-<script src="modal.js?v=47"></script>
-<script src="geo.js?v=47"></script>
-<script src="chat.js?v=47"></script>
-<script src="photo.js?v=47"></script>
-<script src="report-export.js?v=47"></script>
-<script src="ui-enhance.js?v=47"></script>
-<script src="admin.js?v=47"></script>
-<script src="ui-v42.js?v=47"></script>
+<script src="config.js?v=48"></script>
+<script src="store.js?v=48"></script>
+<script src="demo-data.js?v=48"></script>
+<script src="ui-common.js?v=48"></script>
+<script src="modal.js?v=48"></script>
+<script src="geo.js?v=48"></script>
+<script src="location-picker.js?v=48"></script>
+<script src="chat.js?v=48"></script>
+<script src="photo.js?v=48"></script>
+<script src="report-export.js?v=48"></script>
+<script src="ui-enhance.js?v=48"></script>
+<script src="admin.js?v=48"></script>
+<script src="ui-v42.js?v=48"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — LOKASI (JARAK, AKURASI GPS, MONITORING ZONA) — v8 (rilis v47)
+   DIGITAL PRG ATTENDANCE — LOKASI (JARAK, AKURASI GPS, MONITORING ZONA) — v8 (rilis v47)
    ==========================================================================
    Semua konfigurasi (koordinat kantor, radius, durasi peringatan) dibaca
    dari CONFIG (lihat config.js). File ini TIDAK menyimpan angka radius
@@ -288,38 +288,128 @@ function isInsideWorkArea(distance, accuracy) {
 }
 
 /* ---------- 4. Baca koordinat dari link / teks Google Maps -------------- */
+/* Open Location Code ("Plus Code", mis. GPVH+7X9) — dekode/encode offline. */
+const OLC_ALPHABET = "23456789CFGHJMPQRVWX";
+function olcEncode(lat, lon) {                       // 10 digit (±14 m)
+  lat = Math.min(90 - 1e-9, Math.max(-90, lat)) + 90;
+  lon = (((lon + 180) % 360) + 360) % 360;
+  let la = Math.floor(lat * 8000 + 1e-6), lo = Math.floor(lon * 8000 + 1e-6);
+  let code = "";
+  for (let i = 0; i < 5; i++) {
+    code = OLC_ALPHABET[la % 20] + OLC_ALPHABET[lo % 20] + code;
+    la = Math.floor(la / 20); lo = Math.floor(lo / 20);
+  }
+  return code.slice(0, 8) + "+" + code.slice(8);
+}
+function olcDecodeFull(code) {                       // → pusat sel {lat, lon}
+  const c = code.replace("+", "").toUpperCase();
+  const res = [20, 1, 1 / 20, 1 / 400, 1 / 8000];
+  let lat = -90, lon = -180, size = 0;
+  for (let i = 0; i < Math.min(10, c.length); i += 2) {
+    const r = res[i / 2];
+    const a = OLC_ALPHABET.indexOf(c[i]), b = c[i + 1] ? OLC_ALPHABET.indexOf(c[i + 1]) : 0;
+    if (a < 0 || b < 0) return null;
+    lat += a * r; lon += b * r; size = r;
+  }
+  let latH = size, lonH = size;
+  for (let i = 10; i < Math.min(15, c.length); i++) {
+    const d = OLC_ALPHABET.indexOf(c[i]); if (d < 0) return null;
+    latH /= 5; lonH /= 4;
+    lat += Math.floor(d / 4) * latH; lon += (d % 4) * lonH;
+  }
+  return { lat: lat + latH / 2, lon: lon + lonH / 2 };
+}
+/** Plus Code pendek (mis. "GPVH+7X9") dipulihkan memakai titik acuan terdekat. */
+function olcRecover(code, refLat, refLon) {
+  const clean = code.toUpperCase();
+  const plus = clean.indexOf("+");
+  if (plus < 0) return null;
+  if (plus >= 8) return olcDecodeFull(clean);
+  const pad = 8 - plus;
+  const prefix = olcEncode(refLat, refLon).slice(0, pad);
+  const area = olcDecodeFull(prefix + clean + "");
+  if (!area) return null;
+  const res = Math.pow(20, 2 - pad / 2), half = res / 2;
+  let { lat, lon } = area;
+  if (lat - refLat > half) lat -= res; else if (lat - refLat < -half) lat += res;
+  if (lon - refLon > half) lon -= res; else if (lon - refLon < -half) lon += res;
+  return { lat, lon };
+}
+
+function _validLatLon(lat, lon) {
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
+}
+
 /**
- * Menerima link Google Maps panjang atau teks "lat, lon" hasil salin dari
- * Maps (tekan-tahan titik → koordinat muncul di atas). Prioritas:
- *   !3d..!4d..   → pin tempat (paling presisi)
- *   @lat,lon     → pusat tampilan peta
- *   ?q= / ll=    → parameter pencarian
- *   "lat, lon"   → teks biasa
- * Link pendek (maps.app.goo.gl / goo.gl/maps) TIDAK bisa dibaca dari browser
- * (dibatasi CORS) → dikembalikan { error } dengan petunjuk.
+ * Menerima hampir semua format salinan dari Google Maps / WhatsApp:
+ *   !3d..!4d..          → pin tempat (paling presisi)
+ *   @lat,lon            → pusat tampilan peta
+ *   ?q= / ll= / query=  → parameter link
+ *   "-6,4568354, 106,7299746" (koma desimal, format Maps berbahasa Indonesia)
+ *   "-6.4568354, 106.7299746", "lat lon", "geo:lat,lon"
+ *   6°27'24.7"S 106°43'48.0"E (derajat-menit-detik)
+ *   Plus Code "GPVH+7X9" (opsional diikuti nama daerah)
+ * Teks panjang (mis. hasil Bagikan dari Maps) boleh dipaste utuh — link/koordinat
+ * di dalamnya dicari otomatis. Link pendek (maps.app.goo.gl) tidak bisa
+ * di-resolve dari browser (CORS) → { error, shortLink:true } dengan petunjuk.
+ * opts.refLat/refLon = titik acuan untuk Plus Code pendek (default: kantor).
  */
-function parseMapsInput(input) {
+function parseMapsInput(input, opts) {
+  opts = opts || {};
   let t = String(input || "").trim();
   if (!t) return { error: "Kolom masih kosong." };
   try { t = decodeURIComponent(t); } catch (e) { /* biarkan apa adanya */ }
+  t = t.replace(/[\u2212\u2012-\u2015]/g, "-").replace(/\u00a0/g, " ");
+
+  // 1) Pola link Google Maps
   const num = "(-?\\d{1,3}(?:\\.\\d+)?)";
-  const patterns = [
+  const linkPatterns = [
     [new RegExp("!3d" + num + "!4d" + num), "pin"],
     [new RegExp("@" + num + "," + num), "view"],
-    [new RegExp("[?&](?:q|ll|query|center|destination)=" + num + "[,+ ]\\s*" + num), "param"],
-    [new RegExp("^\\s*" + num + "\\s*[,;\\s]\\s*" + num + "\\s*$"), "text"]
+    [new RegExp("[?&](?:q|ll|query|center|destination|daddr)=" + num + "[,+ ]\\s*" + num), "param"],
+    [new RegExp("geo:" + num + "," + num), "text"]
   ];
-  for (const [re, source] of patterns) {
+  for (const [re, source] of linkPatterns) {
     const m = t.match(re);
-    if (m) {
-      const lat = parseFloat(m[1]), lon = parseFloat(m[2]);
-      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0)) return { lat, lon, source };
-    }
+    if (m) { const lat = parseFloat(m[1]), lon = parseFloat(m[2]); if (_validLatLon(lat, lon)) return { lat, lon, source }; }
   }
-  if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(t)) {
-    return { error: "Link pendek Google Maps tidak bisa dibaca langsung. Buka link tersebut di Google Maps, tekan-tahan tepat di titik absen, lalu salin angka koordinat yang muncul (contoh: -6.456874, 106.729983) dan tempel di sini. Atau salin link panjang dari bilah alamat browser desktop." };
+
+  // 2) Derajat-menit-detik
+  const dms = t.match(/(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['′’]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:"|″|”|'')?\s*([NSns])[\s,;]*(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['′’]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:"|″|”|'')?\s*([EWTBewtb])/);
+  if (dms) {
+    const f = (d, m, s) => parseInt(d, 10) + parseInt(m, 10) / 60 + parseFloat(String(s).replace(",", ".")) / 3600;
+    let lat = f(dms[1], dms[2], dms[3]), lon = f(dms[5], dms[6], dms[7]);
+    if (/s/i.test(dms[4])) lat = -lat;
+    if (/[wb]/i.test(dms[8])) lon = -lon;          // W / B (Barat)
+    if (_validLatLon(lat, lon)) return { lat, lon, source: "dms" };
   }
-  return { error: "Koordinat tidak ditemukan. Tempel link panjang Google Maps atau teks koordinat seperti -6.456874, 106.729983." };
+
+  // 3) Dua angka polos — mendukung titik ATAU koma sebagai pemisah desimal
+  const withoutUrls = t.replace(/https?:\/\/\S+/gi, " ");
+  // (tanpa lookbehind supaya aman di Safari/iOS lama)
+  const numRe = /(^|[^\d.])(-?\d{1,3}(?:[.,]\d+)?)(?!\d)/g;
+  const nums = []; let nm;
+  while ((nm = numRe.exec(withoutUrls)) !== null) { nums.push(nm[2]); numRe.lastIndex = nm.index + nm[1].length + nm[2].length; }
+  const leftover = withoutUrls.replace(/-?\d{1,3}(?:[.,]\d+)?/g, "").replace(/[\s,;:/|()\u00b0]|lat(?:itude)?|lon(?:g|gitude)?|lng/gi, "");
+  const bothDecimal = nums.length === 2 && nums.every((n) => /[.,]\d{3,}$/.test(n));
+  if (nums.length === 2 && (leftover.length === 0 || bothDecimal)) {
+    const lat = parseFloat(nums[0].replace(",", ".")), lon = parseFloat(nums[1].replace(",", "."));
+    if (_validLatLon(lat, lon)) return { lat, lon, source: "text" };
+  }
+
+  // 4) Plus Code
+  const pc = withoutUrls.match(/(?:^|[\s,(])([23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{2,7})(?=$|[\s,)])/i);
+  if (pc) {
+    const refLat = opts.refLat != null ? opts.refLat : (typeof CONFIG !== "undefined" ? CONFIG.OFFICE_LOCATION.latitude : -6.2);
+    const refLon = opts.refLon != null ? opts.refLon : (typeof CONFIG !== "undefined" ? CONFIG.OFFICE_LOCATION.longitude : 106.8);
+    const r = olcRecover(pc[1], refLat, refLon);
+    if (r && _validLatLon(r.lat, r.lon)) return { lat: r.lat, lon: r.lon, source: "pluscode" };
+  }
+
+  if (/maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+\/\?|g\.co\/kgs/i.test(t)) {
+    return { shortLink: true, error: "Link pendek Google Maps tidak bisa dibaca otomatis oleh browser. Di Google Maps, ketuk titik absen lalu ketuk baris koordinat (contoh -6,4568354, 106,7299746) sampai muncul \u201CDisalin\u201D, kemudian tempel di sini. Atau geser peta di atas sampai pin tepat di titik absen." };
+  }
+  return { error: "Koordinat tidak ditemukan. Tempel koordinat (-6,4568354, 106,7299746), Plus Code (GPVH+7X9), atau link panjang Google Maps. Atau geser peta di atas." };
 }
 
 /**
@@ -546,5 +636,5 @@ function createZoneMonitor(callbacks) {
 // Untuk pengujian otomatis di Node (tidak berpengaruh di browser).
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { haversineDistance, createPositionFilter, fuseSamples, analyzeSamples,
-    samplePosition, evaluateLocation, gpsToleranceBonus, isInsideWorkArea, parseMapsInput };
+    samplePosition, evaluateLocation, gpsToleranceBonus, isInsideWorkArea, parseMapsInput, olcEncode, olcDecodeFull, olcRecover };
 }

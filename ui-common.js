@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — UI HELPERS BERSAMA
+   DIGITAL PRG ATTENDANCE — UI HELPERS BERSAMA
    Dipakai di semua halaman: toast, tema terang/gelap, util kecil.
    ========================================================================== */
 
@@ -16,33 +16,40 @@
   const shownAt = Date.now();
   const el = document.getElementById("app-loading-screen");
   if (!el) return;
-  const bar = document.getElementById("loading-progress-bar");
   const percentEl = document.getElementById("loading-progress-percent");
   const statusEl = document.getElementById("loading-status-text");
-  const stepEls = el.querySelectorAll("[data-ld-step]");
+  const segEls = el.querySelectorAll("[data-dl-seg]");
+  const fills = [];
+  for (let i = 0; i < segEls.length; i++) fills.push(segEls[i].querySelector(".dl-seg__fill"));
   let rafId = null, finished = false, hiding = false, lastStep = -1;
+  document.documentElement.classList.add("is-loading");
 
   function paint(pct) {
     const p = Math.max(0, Math.min(100, pct));
+    const per = 100 / segEls.length;
     // transform (bukan width) supaya ringan di PC lama / Windows 7
-    if (bar) bar.style.transform = "scaleX(" + (p / 100) + ")";
+    for (let i = 0; i < fills.length; i++) {
+      const f = Math.max(0, Math.min(1, (p - i * per) / per));
+      fills[i].style.transform = "scaleX(" + f + ")";
+    }
     if (percentEl) percentEl.textContent = Math.round(p) + "%";
-    const step = p < 28 ? 0 : p < 58 ? 1 : p < 90 ? 2 : 3;
-    if (step !== lastStep) {
-      lastStep = step;
-      if (statusEl) statusEl.textContent = STEPS[step];
-      for (let i = 0; i < stepEls.length; i++) {
-        stepEls[i].className = "ld-step" + (i < step ? " is-done" : i === step ? " is-now" : "");
+    const step = Math.min(segEls.length - 1, Math.floor(p / per));
+    const stepNow = p >= 100 ? segEls.length : step;
+    if (stepNow !== lastStep) {
+      lastStep = stepNow;
+      if (statusEl) statusEl.textContent = STEPS[p >= 100 ? STEPS.length - 1 : Math.min(step, STEPS.length - 2)];
+      for (let i = 0; i < segEls.length; i++) {
+        segEls[i].className = "dl-seg" + (i < stepNow ? " is-done" : i === stepNow ? " is-now" : "");
       }
     }
   }
-  // Progress naik mengikuti waktu (ease-out ringan), ditahan di 96% sampai
-  // halaman benar-benar selesai dimuat.
+  // Progress naik mengikuti waktu (ease-in-out lembut), ditahan di 96%
+  // sampai halaman benar-benar selesai dimuat.
   function tick() {
     if (finished) return;
     const t = Math.min(1, (Date.now() - shownAt) / LOADING_MS);
-    const eased = 1 - Math.pow(1 - t, 1.6);
-    paint(Math.min(96, eased * 96));
+    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    paint(Math.min(96, (0.12 * t + 0.88 * eased) * 96));
     rafId = requestAnimationFrame(tick);
   }
   paint(0);
@@ -56,12 +63,12 @@
       finished = true;
       if (rafId) cancelAnimationFrame(rafId);
       paint(100);
-      for (let i = 0; i < stepEls.length; i++) stepEls[i].className = "ld-step is-done";
       setTimeout(() => {
         el.classList.add("is-hidden");
+        document.documentElement.classList.remove("is-loading");
         document.documentElement.classList.add("app-ready");
-        setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 600);
-      }, 280);
+        setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1000);
+      }, 320);
     }, wait);
   }
   if (document.readyState === "complete") hide();
@@ -370,7 +377,7 @@ function timeAgoID(ts) {
 }
 
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — ICON SYSTEM
+   DIGITAL PRG ATTENDANCE — ICON SYSTEM
    Ikon SVG konsisten (stroke-based) menggantikan emoji agar tampilan lebih
    rapi & seragam lintas perangkat/OS (emoji dirender berbeda-beda tiap OS).
    ========================================================================== */
@@ -482,7 +489,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function steps() {
     switch (platform()) {
       case "ios": return ["Buka halaman ini di <b>Safari</b>.", "Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).", "Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>."];
-      case "android": return ["Ketuk menu <b>\u22EE</b> di pojok kanan atas Chrome.", "Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.", "Ketuk <b>Instal</b>. Ikon PT. Depo PRG muncul di layar utama."];
+      case "android": return ["Ketuk menu <b>\u22EE</b> di pojok kanan atas Chrome.", "Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.", "Ketuk <b>Instal</b>. Ikon PT. Digital PRG muncul di layar utama."];
       case "edge": return ["Klik ikon <b>Aplikasi</b> di ujung kanan kolom alamat, atau menu <b>\u22EF</b> \u2192 <b>Aplikasi</b>.", "Pilih <b>Instal situs ini sebagai aplikasi</b>.", "Klik <b>Instal</b>. Aplikasi terbuka di jendelanya sendiri."];
       case "firefox": return ["Firefox desktop belum mendukung instal aplikasi web.", "Gunakan <b>Google Chrome</b> atau <b>Microsoft Edge</b> untuk memasang aplikasi ini di PC.", "Di Android, menu <b>\u22EE</b> \u2192 <b>Instal</b> tersedia di Firefox."];
       case "safari": return ["Di Safari (macOS Sonoma+): menu <b>File</b> \u2192 <b>Tambahkan ke Dock</b>.", "Atau gunakan Chrome / Edge, lalu klik ikon <b>Instal</b> di kolom alamat."];
@@ -510,7 +517,7 @@ document.addEventListener("DOMContentLoaded", () => {
       '<div class="ins-sheet" role="dialog" aria-modal="true" aria-labelledby="ins-title">' +
         '<button type="button" class="ins-close" aria-label="Tutup">\u2715</button>' +
         '<div class="ins-hero"><span class="ins-app"><img src="logo-192.png" alt="" width="56" height="56"></span>' +
-        '<div><h2 id="ins-title">Pasang aplikasi PT. Depo PRG</h2><p>Buka lebih cepat dari layar utama / desktop, tampil layar penuh, tetap ringan.</p></div></div>' +
+        '<div><h2 id="ins-title">Pasang aplikasi PT. Digital PRG</h2><p>Buka lebih cepat dari layar utama / desktop, tampil layar penuh, tetap ringan.</p></div></div>' +
         '<ol class="ins-steps">' + steps().map(function (t) { return "<li><span>" + t + "</span></li>"; }).join("") + "</ol>" +
         '<button type="button" class="btn btn--primary btn--block ins-ok">Mengerti</button>' +
       "</div>";

@@ -1,4 +1,4 @@
-/* PT. Depo PRG — Employee Portal · style.css v42 (Premium HRIS 2026)
+/* PT. Digital PRG — Employee Portal · style.css v42 (Premium HRIS 2026)
    Urutan: dasar/komponen → redesign terkonsolidasi → mockup lock v41 → final polish v42.
    Aturan akhir memakai prefiks "html:root:not(.z) body[.pg-*]" agar menang tanpa !important. */
 :root{--ink-900:#2A130E;--cyan-500:var(--gold-500);--cyan-100:var(--gold-100);--amber-500:var(--gold-500);--amber-100:var(--gold-100);--radius-pill:999px;--font-mono:ui-monospace, Consolas, 'Roboto Mono', 'SF Mono', Menlo, monospace}

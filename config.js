@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — KONFIGURASI GLOBAL (v9)
+   DIGITAL PRG ATTENDANCE — KONFIGURASI GLOBAL (v9)
    ==========================================================================
    Satu-satunya tempat untuk mengubah aturan absensi. Jangan menduplikasi
    angka radius/durasi di file lain — semua file (geo.js, employee.js,
@@ -29,7 +29,9 @@
    ========================================================================== */
 
 const CONFIG = {
-  // Titik absen — pin Google Maps dari pemilik (v47):
+  // Titik absen (v48) — pin Google Maps "Pin dipasang" milik pemilik:
+  // -6,4568354, 106,7299746 (Plus Code GPVH+7X9). Hasil Kalibrasi di Lokasi
+  // (±6 m) hanya berbeda ±5 m dari pin ini. Versi lama (v47):
   // https://maps.app.goo.gl/pZUmxACbiEQcC6wW6  → pin koordinat langsung
   // -6.4590039, 106.7308313 (bukan listing bisnis, jadi titiknya persis di
   // tempat pin dijatuhkan). Jarak ke koordinat lama = ±254,6 m, sama persis
@@ -37,10 +39,10 @@ const CONFIG = {
   // Bisa dikoreksi kapan saja: Admin > Pengaturan > Ubah Lokasi Kantor >
   // "Kalibrasi di Lokasi" atau tempel koordinat dari Google Maps.
   OFFICE_LOCATION: {
-    latitude: -6.4590039,
-    longitude: 106.7308313
+    latitude: -6.4568354,
+    longitude: 106.7299746
   },
-  OFFICE_MAPS_URL: "https://maps.app.goo.gl/pZUmxACbiEQcC6wW6?g_st=ac",
+  OFFICE_MAPS_URL: "https://www.google.com/maps?q=-6.4568354,106.7299746",
 
   // true = koordinat sudah diverifikasi. Jika false, dasbor admin menampilkan
   // peringatan "titik kantor belum terkalibrasi" (lihat admin.js).
@@ -48,7 +50,7 @@ const CONFIG = {
 
   // Naikkan angka ini setiap kali titik/radius di atas diubah lewat file ini,
   // supaya pengaturan lama yang tersimpan di HP/browser otomatis diabaikan.
-  SETTINGS_VERSION: 4,
+  SETTINGS_VERSION: 5,
 
   // ---- RADIUS & TOLERANSI JARAK (v47) -------------------------------------
   // Praktik umum geofence absensi: radius dasar 25–50 m + toleransi yang

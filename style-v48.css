@@ -1,0 +1,141 @@
+/* ==========================================================================
+   PT. DIGITAL PRG — LOADING SCREEN v48 ("Signal Lock")
+   Konsep: radar GPS yang mengunci titik absen, lalu tirai naik membuka app.
+   Ringan: hanya transform & opacity (tanpa blur / backdrop-filter / filter),
+   aman untuk PC lama & HP kelas menengah. Durasi 4 detik (ui-common.js).
+   ========================================================================== */
+.dl{
+  --dl-ink:#050A1F; --dl-ink2:#0B1646; --dl-blue:#4C7BFF; --dl-sky:#8DB4FF;
+  --dl-cyan:#4DE3D2; --dl-amber:#FFB02E; --dl-text:#F3F6FF; --dl-sub:#9FB0DC;
+  position:fixed; left:0; top:0; right:0; bottom:0; z-index:9999;
+  display:flex; align-items:center; justify-content:center; overflow:hidden;
+  color:var(--dl-text); font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(168deg,var(--dl-ink) 0%,var(--dl-ink2) 62%,#13237A 100%);
+  transition:transform .75s cubic-bezier(.76,0,.24,1), opacity .3s ease .55s, visibility 0s linear .85s;
+  will-change:transform;
+}
+.dl.is-hidden{transform:translateY(-102%); opacity:0; visibility:hidden; pointer-events:none}
+.dl.is-hidden .dl__stage{opacity:0; transform:translateY(-1.5rem) scale(.97)}
+
+/* ---- latar ---- */
+.dl__bg{position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none}
+.dl__orb{position:absolute; border-radius:50%; will-change:transform}
+.dl__orb--a{width:46rem; height:46rem; left:-18rem; top:-20rem; background:radial-gradient(circle,rgba(76,123,255,.42),transparent 66%); animation:dl-drift 8s ease-in-out infinite alternate}
+.dl__orb--b{width:40rem; height:40rem; right:-17rem; bottom:-19rem; background:radial-gradient(circle,rgba(255,176,46,.26),transparent 66%); animation:dl-drift 10s ease-in-out -3s infinite alternate-reverse}
+.dl__grid{position:absolute; left:0; top:0; right:0; bottom:0;
+  background-image:linear-gradient(rgba(141,180,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(141,180,255,.07) 1px,transparent 1px);
+  background-size:2.6rem 2.6rem;
+  -webkit-mask-image:radial-gradient(60% 50% at 50% 40%,#000,transparent 100%); mask-image:radial-gradient(60% 50% at 50% 40%,#000,transparent 100%)}
+
+/* ---- panggung ---- */
+.dl__stage{position:relative; z-index:1; width:min(23rem,88vw); display:flex; flex-direction:column; align-items:center; text-align:center;
+  transition:opacity .35s ease, transform .5s cubic-bezier(.4,0,.2,1)}
+.dl__stage > *{animation:dl-rise .8s cubic-bezier(.2,.8,.2,1) both}
+.dl__stage > *:nth-child(2){animation-delay:.1s}
+.dl__stage > *:nth-child(3){animation-delay:.18s}
+.dl__stage > *:nth-child(4){animation-delay:.26s}
+.dl__stage > *:nth-child(5){animation-delay:.36s}
+
+/* ---- radar + logo ---- */
+.dl__core{position:relative; width:11rem; height:11rem; margin:0 0 1.5rem; display:grid; place-items:center}
+.dl__radar{position:absolute; left:0; top:0; width:100%; height:100%; overflow:visible}
+.dl__radar circle{fill:none; stroke:rgba(141,180,255,.34); stroke-width:1}
+.dl__radar .r2{stroke-dasharray:2 5; stroke:rgba(141,180,255,.5)}
+.dl__radar .r3{stroke:rgba(77,227,210,.35)}
+.dl__radar .tick{stroke:rgba(141,180,255,.55); stroke-width:1.5; stroke-linecap:round}
+.dl__sweep{position:absolute; left:2%; top:2%; right:2%; bottom:2%; border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(77,227,210,0) 0deg,rgba(77,227,210,0) 250deg,rgba(77,227,210,.05) 300deg,rgba(77,227,210,.34) 358deg,rgba(77,227,210,0) 360deg);
+  animation:dl-spin 2s linear infinite; will-change:transform}
+.dl__orbit{position:absolute; left:0; top:0; right:0; bottom:0; animation:dl-spin 4s linear infinite; will-change:transform}
+.dl__orbit i{position:absolute; left:50%; top:-.28rem; width:.56rem; height:.56rem; margin-left:-.28rem; border-radius:50%; background:var(--dl-amber); box-shadow:0 0 0 .22rem rgba(255,176,46,.22),0 0 .9rem .15rem rgba(255,176,46,.75)}
+.dl__ping{position:absolute; left:50%; top:50%; width:6.2rem; height:6.2rem; margin:-3.1rem 0 0 -3.1rem; border-radius:50%; border:2px solid rgba(77,227,210,.7); opacity:0; animation:dl-ping 2s cubic-bezier(.2,.6,.3,1) infinite}
+.dl__ping--2{animation-delay:1s}
+.dl__tile{position:relative; z-index:2; display:block; width:5.4rem; height:5.4rem; border-radius:1.6rem; background:#fff; overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 0 .4rem rgba(255,255,255,.07),0 1.4rem 2.6rem -.6rem rgba(8,16,60,.85),0 0 3.2rem rgba(76,123,255,.45);
+  animation:dl-float 3s ease-in-out infinite}
+.dl__tile img{display:block; width:100%; height:100%; object-fit:cover}
+
+/* ---- teks ---- */
+.dl__brand{margin:0; font-size:2.05rem; font-weight:800; letter-spacing:-.035em; line-height:1.1; white-space:nowrap; color:#fff;
+  background:linear-gradient(100deg,#fff 0%,#fff 38%,#BCD2FF 50%,#fff 62%,#fff 100%); background-size:240% 100%;
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:dl-rise .8s cubic-bezier(.2,.8,.2,1) .1s both, dl-sheen 2.4s ease-in-out .9s infinite}
+.dl__brand b{font-weight:600; color:var(--dl-sky); -webkit-text-fill-color:var(--dl-sky)}
+.dl__tag{margin:.75rem 0 0; font-size:.82rem; font-weight:600; color:var(--dl-sub)}
+.dl__tag span{display:inline-block; width:.3rem; height:.3rem; border-radius:50%; background:var(--dl-amber); margin:0 .55rem; vertical-align:middle}
+
+/* ---- HUD progres (4 segmen = 4 tahap) ---- */
+.dl__hud{width:100%; margin-top:2rem}
+.dl__hud-top{display:flex; align-items:baseline; justify-content:space-between; gap:1rem; margin:0 0 .7rem; font-size:.84rem; font-weight:600; color:var(--dl-sub); text-align:left}
+.dl__hud-top b{font-size:1.5rem; font-weight:800; line-height:1; color:#fff; font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+.dl__segs{display:flex; gap:.35rem; list-style:none; margin:0; padding:0}
+.dl-seg{flex:1; min-width:0; text-align:left}
+.dl-seg__track{position:relative; display:block; height:.36rem; border-radius:99px; background:rgba(255,255,255,.12); overflow:hidden}
+.dl-seg__fill{position:absolute; left:0; top:0; bottom:0; width:100%; border-radius:99px; background:linear-gradient(90deg,var(--dl-blue),var(--dl-cyan)); transform:scaleX(0); transform-origin:left center}
+.dl-seg:last-child .dl-seg__fill{background:linear-gradient(90deg,var(--dl-cyan),var(--dl-amber))}
+.dl-seg__name{display:flex; align-items:center; gap:.3rem; margin-top:.5rem; font-size:.7rem; font-weight:700; color:rgba(159,176,220,.6); transition:color .25s ease}
+.dl-seg__name i{display:block; flex:none; width:.4rem; height:.4rem; border-radius:50%; background:currentColor}
+.dl-seg.is-now .dl-seg__name{color:#fff}
+.dl-seg.is-now .dl-seg__name i{animation:dl-blink 1s ease-in-out infinite}
+.dl-seg.is-done .dl-seg__name{color:var(--dl-cyan)}
+.dl-seg.is-done .dl-seg__name i{width:.55rem; height:.3rem; border-radius:0; background:none; border:solid currentColor; border-width:0 0 2px 2px; transform:rotate(-45deg) translateY(-.08rem)}
+
+.dl__credit{margin:2.1rem 0 0; font-size:.76rem; color:rgba(159,176,220,.7)}
+.dl__credit a{color:#FFC45E; font-weight:800; text-decoration:none; border-bottom:1px dashed rgba(255,196,94,.55); padding:.35rem .05rem}
+
+/* ---- animasi ---- */
+@keyframes dl-rise{from{opacity:0; transform:translateY(16px)}to{opacity:1; transform:none}}
+@keyframes dl-spin{to{transform:rotate(360deg)}}
+@keyframes dl-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-.3rem)}}
+@keyframes dl-ping{0%{opacity:.85; transform:scale(.7)}100%{opacity:0; transform:scale(1.75)}}
+@keyframes dl-sheen{0%{background-position:130% 0}100%{background-position:-30% 0}}
+@keyframes dl-blink{50%{opacity:.25}}
+@keyframes dl-drift{to{transform:translate3d(3.5rem,2.5rem,0) scale(1.1)}}
+
+@media (max-width:380px){
+  .dl__core{width:9.5rem; height:9.5rem}
+  .dl__tile{width:4.7rem; height:4.7rem; border-radius:1.4rem}
+  .dl__brand{font-size:1.8rem}
+}
+@media (max-height:600px){
+  .dl__core{width:7.5rem; height:7.5rem; margin-bottom:1rem}
+  .dl__tile{width:3.9rem; height:3.9rem; border-radius:1.1rem}
+  .dl__hud{margin-top:1.2rem}
+  .dl__credit{margin-top:1.2rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .dl, .dl *{animation:none !important}
+  .dl{transition:opacity .3s ease, visibility 0s linear .3s}
+  .dl.is-hidden{transform:none}
+  .dl__brand{-webkit-text-fill-color:#fff; background:none}
+  .dl__brand b{-webkit-text-fill-color:var(--dl-sky)}
+}
+
+/* ==========================================================================
+   Peta pemilih titik kantor (Admin > Ubah Lokasi Kantor)
+   ========================================================================== */
+.lp{margin:.9rem 0 .2rem}
+.lp__map{position:relative; height:16.5rem; border-radius:1rem; overflow:hidden; background:#cfd8ea; border:1px solid var(--border,rgba(120,140,180,.35)); touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none}
+.lp__map.is-drag{cursor:grabbing}
+.lp__tiles{position:absolute; left:0; top:0; width:0; height:0; will-change:transform}
+.lp__tiles img{position:absolute; width:256px; height:256px; max-width:none; -webkit-user-drag:none; pointer-events:none}
+.lp__circle{position:absolute; left:50%; top:50%; border-radius:50%; border:2px solid rgba(37,99,235,.9); background:rgba(37,99,235,.16); transform:translate(-50%,-50%); pointer-events:none; min-width:10px; min-height:10px}
+.lp__pin{position:absolute; left:50%; top:50%; width:0; height:0; pointer-events:none; z-index:3}
+.lp__pin svg{max-width:none; position:absolute; left:-15px; top:-40px; width:30px; height:40px; filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.lp__pin::after{content:""; position:absolute; left:-2px; top:-2px; width:4px; height:4px; border-radius:50%; background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.lp__zoom{position:absolute; right:.6rem; top:.6rem; z-index:4; display:flex; flex-direction:column; gap:.3rem}
+.lp__zoom button, .lp__here{width:2.4rem; height:2.4rem; border:0; border-radius:.7rem; background:#fff; color:#14264A; font:700 1.25rem/1 system-ui,sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.28); cursor:pointer}
+.lp__here{position:absolute; right:.6rem; bottom:1.6rem; z-index:4; font-size:1.05rem}
+.lp__attr{position:absolute; left:0; bottom:0; z-index:4; padding:.1rem .4rem; font-size:.62rem; background:rgba(255,255,255,.75); color:#333; border-top-right-radius:.4rem}
+.lp__hint{position:absolute; left:50%; top:.6rem; transform:translateX(-50%); z-index:4; padding:.25rem .7rem; border-radius:99px; background:rgba(5,10,31,.72); color:#fff; font-size:.72rem; font-weight:600; white-space:nowrap; pointer-events:none; transition:opacity .4s ease}
+.lp__hint.is-off{opacity:0}
+.lp__actions{display:flex; gap:.5rem; margin:.6rem 0 0; align-items:stretch}
+.lp__seg{flex:1.6; display:flex; padding:.2rem; border-radius:.8rem; background:var(--surface-2,rgba(120,140,180,.14))}
+.lp__seg button{flex:1; border:0; border-radius:.6rem; padding:.55rem .4rem; background:transparent; color:inherit; font:600 .85rem/1.2 inherit; cursor:pointer}
+.lp__seg button[aria-pressed="true"]{background:#fff; color:#14264A; box-shadow:0 1px 4px rgba(0,0,0,.18); font-weight:800}
+.lp__btn{border:1px solid var(--border,rgba(120,140,180,.45)); border-radius:.8rem; background:transparent; color:inherit; font:700 .85rem/1.2 inherit; padding:.55rem .8rem; cursor:pointer; white-space:nowrap}
+.lp__btn:active{transform:scale(.97)}
+.lp__moved{margin:.5rem 0 0; font-size:.8rem; font-weight:600; min-height:1.2em}
+.lp__sync{margin-top:1rem; padding:.8rem; border-radius:.9rem; border:1px dashed var(--border,rgba(120,140,180,.45))}
+.lp__sync code{font-size:.85em}
+.lp__foot{position:sticky; bottom:-1px; display:flex; gap:.8em; margin:1rem -1px -1px; padding:.8rem 0 .2rem; background:var(--surface,var(--card,#fff)); z-index:5}
+.lp{margin-bottom:.9rem}

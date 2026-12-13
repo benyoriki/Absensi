@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PT. DEPO PRG — ADAPT (v43)
+   PT. DIGITAL PRG — ADAPT (v43)
    Memperbaiki tampilan saat HP membuka situs dalam mode "Situs desktop".
    Di mode itu browser HP memakai lebar tampilan ~980px, sehingga media query
    (min-width:900px) mengira layar PC, padahal layar fisiknya kecil. Akibatnya

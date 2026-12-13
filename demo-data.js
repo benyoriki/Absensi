@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG — GENERATOR DATA DUMMY (v46)
+   DIGITAL PRG — GENERATOR DATA DUMMY (v46)
    ==========================================================================
    Tujuan: mengisi aplikasi dengan data yang ramai & tampak nyata untuk uji
    performa dan uji tampilan SEBELUM data asli dipakai.
@@ -387,7 +387,7 @@ const DemoData = (function () {
     adminInfo.forEach((a) => notifs.push({ id: did("ntf"), audience: "admin", type: a[0], title: a[1], message: a[2], read: a[3] > 1, createdAt: now - a[3] * DAY }));
     // Notifikasi karyawan: sambutan, pengumuman, pengingat
     emps.forEach((u) => {
-      notifs.push({ id: did("ntf"), audience: u.id, type: "info", title: "Selamat datang di PT. Depo PRG", message: "Akun Anda telah aktif. Selamat bekerja!", read: true, createdAt: Date.parse(u.joinDate || "2024-01-01") });
+      notifs.push({ id: did("ntf"), audience: u.id, type: "info", title: "Selamat datang di PT. Digital PRG", message: "Akun Anda telah aktif. Selamat bekerja!", read: true, createdAt: Date.parse(u.joinDate || "2024-01-01") });
       const n = intBetween(2, 5);
       const pool = [
         ["info", "Pengumuman", "Besok ada inspeksi dinas. Mohon area kerja dirapikan."],
@@ -405,7 +405,7 @@ const DemoData = (function () {
   function buildChat(users, now, today) {
     const msgs = [];
     const active = users.filter((u) => u.role === "admin" || u.status === "active");
-    const admin = users.find((u) => u.role === "admin") || { id: "ADM001", name: "Admin Depo PRG", role: "admin" };
+    const admin = users.find((u) => u.role === "admin") || { id: "ADM001", name: "Admin Digital PRG", role: "admin" };
     const emps = active.filter((u) => u.role === "employee");
     const chatters = emps.slice(0, 20);
     const days = 9;

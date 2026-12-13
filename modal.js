@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — MODAL MANAGER (v7)
+   DIGITAL PRG ATTENDANCE — MODAL MANAGER (v7)
    ==========================================================================
    Perbaikan atas bug lama: modal bertumpuk, overlay gelap nyangkut, tombol
    tidak merespons, klik dua kali menjalankan dua proses, modal masih

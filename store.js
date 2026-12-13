@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — DATA LAYER (DEMO ONLY)
+   DIGITAL PRG ATTENDANCE — DATA LAYER (DEMO ONLY)
    ==========================================================================
    Semua data disimpan di localStorage sebagai pengganti sementara backend
    nyata. Modul ini sengaja dipisah dari UI (bukan tercampur di app.js) agar
@@ -160,7 +160,7 @@ const Store = (function () {
       {
         id: "ADM001",
         role: "admin",
-        name: "Admin Depo PRG",
+        name: "Admin Digital PRG",
         username: "admin",
         password: hashPassword("admin123"),
         email: "admin@depoprg.co.id",
@@ -271,7 +271,7 @@ const Store = (function () {
       },
       {
         id: uid("ntf"), audience: "LKN001", type: "info",
-        title: "Selamat datang di PT. Depo PRG",
+        title: "Selamat datang di PT. Digital PRG",
         message: "Akun Anda telah aktif. Selamat bekerja!",
         read: true, createdAt: now - 300 * day
       }
@@ -1303,7 +1303,7 @@ const Store = (function () {
       if (v !== null) data[KEYS[name]] = v;
     });
     return {
-      app: "PT. Depo PRG Employee Portal",
+      app: "PT. Digital PRG Employee Portal",
       adapter: ADAPTER_NAME,
       schemaVersion: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),

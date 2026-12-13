@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — CHAT GRUP ("Grup Karyawan")
+   DIGITAL PRG ATTENDANCE — CHAT GRUP ("Grup Karyawan")
    ==========================================================================
    Modul mandiri (dipakai bersama oleh employee.html & admin.html) yang
    menjalankan seluruh UI obrolan grup bergaya WhatsApp: bubble pesan,

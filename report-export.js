@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — EKSPOR LAPORAN (CSV / Excel / PDF)
+   DIGITAL PRG ATTENDANCE — EKSPOR LAPORAN (CSV / Excel / PDF)
    ==========================================================================
    Modul mandiri dipakai oleh menu "⬇️ Export" di halaman Rekap Absensi &
    Laporan.
@@ -69,7 +69,7 @@ const ReportExport = (function () {
    *   meta: [[label, value], ...],
    *   table: { head: [...cols], body: [[...cells], ...] }
    * }
-   * Menghasilkan PDF dengan kop bermerek Depo PRG, tabel bergaya rapi
+   * Menghasilkan PDF dengan kop bermerek Digital PRG, tabel bergaya rapi
    * (AutoTable), dan nomor halaman — bukan sekadar dump tabel polos.
    */
   async function toPdf(config) {
@@ -88,7 +88,7 @@ const ReportExport = (function () {
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
-    doc.text("PT. DEPO PRG", 40, 28);
+    doc.text("PT. DIGITAL PRG", 40, 28);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10.5);
     doc.text(config.title || "Laporan", 40, 45);
@@ -135,7 +135,7 @@ const ReportExport = (function () {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       doc.setTextColor(150, 140, 130);
-      doc.text("PT. Depo PRG — Absensi", 40, pageHeight - 18);
+      doc.text("PT. Digital PRG — Absensi", 40, pageHeight - 18);
       doc.text("Halaman " + i + " / " + totalPages, pageWidth - 40, pageHeight - 18, { align: "right" });
     }
 

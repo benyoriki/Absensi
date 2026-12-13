@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — ADMIN DASHBOARD LOGIC
+   DIGITAL PRG ATTENDANCE — ADMIN DASHBOARD LOGIC
    ========================================================================== */
 (function () {
   "use strict";
@@ -47,6 +47,7 @@
       "edit-office-location-btn","setting-updated-note",
       "office-location-modal","office-location-close","office-location-form","office-use-my-location-btn","office-geo-status",
       "office-lat","office-lon","office-radius","office-outside-radius","office-maps-url","office-location-error","office-reset-default-btn",
+      "office-map","office-layer-map","office-layer-sat","office-here-btn","office-moved","office-copy-config-btn",
       "calib-banner","calib-banner-btn","office-paste","office-paste-btn","office-paste-status","office-gps-tolerance","setting-tolerance","setting-calibration",
       "monitoring-tbody","riwayat-lokasi-tbody","riwayat-lokasi-search",
       "izin-lokasi-tbody","sidebar-outside-badge",
@@ -182,7 +183,16 @@
     el.officeLocationClose.addEventListener("click", () => Modal.hide("office-location-modal"));
     el.officeLocationForm.addEventListener("submit", onSubmitOfficeLocation);
     el.officeUseMyLocationBtn.addEventListener("click", onUseMyLocation);
-    el.officePasteBtn.addEventListener("click", onParseMapsPaste);
+    el.officePasteBtn.addEventListener("click", onPasteButton);
+    el.officePaste.addEventListener("input", () => { clearTimeout(pasteTimer); pasteTimer = setTimeout(() => onParseMapsPaste(true), 250); });
+    el.officePaste.addEventListener("paste", () => setTimeout(() => onParseMapsPaste(), 30));
+    el.officeLat.addEventListener("input", syncMapFromInputs);
+    el.officeLon.addEventListener("input", syncMapFromInputs);
+    el.officeRadius.addEventListener("input", () => { if (picker) picker.refreshRadius(); });
+    el.officeLayerMap.addEventListener("click", () => setLayer("map"));
+    el.officeLayerSat.addEventListener("click", () => setLayer("sat"));
+    el.officeHereBtn.addEventListener("click", onQuickLocate);
+    el.officeCopyConfigBtn.addEventListener("click", onCopyConfigSnippet);
     el.calibBannerBtn.addEventListener("click", openOfficeLocationModal);
     el.officePaste.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); onParseMapsPaste(); } });
     el.officeResetDefaultBtn.addEventListener("click", onResetOfficeLocation);
@@ -800,7 +810,7 @@
       baseFilename: filename,
       pdf: {
         title: "Rekap Absensi — " + rangeLabel,
-        subtitle: "PT. Depo PRG — pantauan kehadiran karyawan",
+        subtitle: "PT. Digital PRG — pantauan kehadiran karyawan",
         meta: [["Rentang", rangeLabel], ["Total Data", String(body.length)]],
         table: { head: header, body }
       }
@@ -1132,6 +1142,13 @@
   /* ------------------------------------------------------------------ */
   /* UBAH LOKASI KANTOR                                                  */
   /* ------------------------------------------------------------------ */
+  let picker = null, pasteTimer = null;
+
+  function officeLatLon() {
+    const lat = parseFloat(String(el.officeLat.value).replace(",", ".")), lon = parseFloat(String(el.officeLon.value).replace(",", "."));
+    return (Number.isFinite(lat) && Number.isFinite(lon)) ? { lat, lon } : null;
+  }
+
   function openOfficeLocationModal() {
     el.officeLat.value = CONFIG.OFFICE_LOCATION.latitude.toFixed(7);
     el.officeLon.value = CONFIG.OFFICE_LOCATION.longitude.toFixed(7);
@@ -1142,23 +1159,110 @@
     const saved = Store.getOfficeSettings();
     el.officeMapsUrl.value = (saved && saved.mapsUrl) ? saved.mapsUrl : "";
     el.officeGeoStatus.textContent = "";
+    el.officeMoved.textContent = "";
     el.officeLocationError.style.display = "none";
     el.officeLocationError.textContent = "";
     Modal.show("office-location-modal");
+    initPicker();
   }
 
-  /** Baca koordinat dari link/teks Google Maps (lihat parseMapsInput di geo.js). */
-  function onParseMapsPaste() {
+  function initPicker() {
+    if (typeof LocationPicker === "undefined") { el.officeMap.style.display = "none"; return; }
+    if (!picker) {
+      picker = LocationPicker.create(el.officeMap, {
+        getRadius: () => parseFloat(el.officeRadius.value) || CONFIG.ATTENDANCE_RADIUS,
+        onMove: (lat, lon) => { el.officeLat.value = lat.toFixed(7); el.officeLon.value = lon.toFixed(7); updateMoved(lat, lon); },
+        onLocate: onQuickLocate
+      });
+    }
+    picker.setOldPoint(CONFIG.OFFICE_LOCATION.latitude, CONFIG.OFFICE_LOCATION.longitude);
+    picker.setCenter(CONFIG.OFFICE_LOCATION.latitude, CONFIG.OFFICE_LOCATION.longitude, 18);
+    picker.showHint();
+    setLayer(picker.getLayer(), true);
+    // ukuran peta baru valid setelah modal tampil
+    setTimeout(() => picker.resize(), 30);
+    setTimeout(() => picker.resize(), 250);
+  }
+
+  function setLayer(name, silent) {
+    if (!picker) return;
+    picker.setLayer(name);
+    el.officeLayerMap.setAttribute("aria-pressed", String(name === "map"));
+    el.officeLayerSat.setAttribute("aria-pressed", String(name === "sat"));
+  }
+
+  function updateMoved(lat, lon) {
+    const old = haversineDistance(CONFIG.OFFICE_LOCATION.latitude, CONFIG.OFFICE_LOCATION.longitude, lat, lon);
+    el.officeMoved.style.color = old < 1 ? "var(--text-500)" : "var(--blue, #2563EB)";
+    el.officeMoved.textContent = old < 1 ? "Titik sama dengan lokasi tersimpan." : "Bergeser " + (old >= 1000 ? (old / 1000).toFixed(2) + " km" : old.toFixed(0) + " m") + " dari titik tersimpan.";
+  }
+
+  /** Pindahkan titik ke koordinat tertentu: isi kolom + gerakkan peta. */
+  function setOfficePoint(lat, lon, zoom) {
+    el.officeLat.value = lat.toFixed(7);
+    el.officeLon.value = lon.toFixed(7);
+    if (picker) picker.setCenter(lat, lon, zoom || Math.max(picker.getCenter().zoom, 18));
+    updateMoved(lat, lon);
+  }
+
+  function syncMapFromInputs() {
+    const p = officeLatLon();
+    if (p && picker && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180) { picker.setCenter(p.lat, p.lon); updateMoved(p.lat, p.lon); }
+  }
+
+  /** Tombol Tempel: baca clipboard langsung (jika diizinkan), kalau tidak fokus ke kolom. */
+  async function onPasteButton() {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const txt = await navigator.clipboard.readText();
+        if (txt) { el.officePaste.value = txt; onParseMapsPaste(); return; }
+      }
+    } catch (e) { /* izin clipboard ditolak → pakai paste manual */ }
+    el.officePaste.focus();
+    el.officePasteStatus.style.color = "var(--text-500)";
+    el.officePasteStatus.textContent = "Tekan-tahan di kolom lalu pilih Tempel.";
+  }
+
+  /** Baca koordinat dari link/teks Google Maps (lihat parseMapsInput di geo.js). Otomatis saat mengetik/menempel. */
+  function onParseMapsPaste(quiet) {
     const raw = el.officePaste.value;
+    if (!raw.trim()) { el.officePasteStatus.textContent = ""; return; }
     const r = parseMapsInput(raw);
-    if (r.error) { el.officePasteStatus.style.color = "var(--danger-600)"; el.officePasteStatus.textContent = "❌ " + r.error; return; }
-    el.officeLat.value = r.lat.toFixed(7);
-    el.officeLon.value = r.lon.toFixed(7);
-    if (/^https?:\/\//i.test(raw.trim())) el.officeMapsUrl.value = raw.trim();
-    const old = haversineDistance(CONFIG.OFFICE_LOCATION.latitude, CONFIG.OFFICE_LOCATION.longitude, r.lat, r.lon);
-    const src = { pin: "pin tempat (presisi tinggi)", view: "pusat tampilan peta (pastikan pin tepat di titik absen)", param: "parameter link", text: "koordinat teks" }[r.source];
+    if (r.error) {
+      if (quiet === true && !r.shortLink) { el.officePasteStatus.textContent = ""; return; }   // masih mengetik
+      el.officePasteStatus.style.color = "var(--danger-600)"; el.officePasteStatus.textContent = "❌ " + r.error; return;
+    }
+    setOfficePoint(r.lat, r.lon, r.source === "view" ? 17 : 19);
+    const url = (raw.match(/https?:\/\/\S+/) || [])[0];
+    if (url) el.officeMapsUrl.value = url;
+    const src = { pin: "pin tempat (presisi tinggi)", view: "pusat tampilan peta — cek pin sudah tepat", param: "parameter link", text: "koordinat", dms: "derajat-menit-detik", pluscode: "Plus Code" }[r.source];
     el.officePasteStatus.style.color = "var(--success-600)";
-    el.officePasteStatus.textContent = `✅ Terbaca dari ${src}: ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}. Bergeser ${old.toFixed(0)} m dari titik sebelumnya. Cek lagi lalu simpan.`;
+    el.officePasteStatus.textContent = `✅ Terbaca dari ${src}: ${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}. Cek pin di peta lalu simpan.`;
+  }
+
+  /** Lokasi saya (cepat, 1 pembacaan) → pusatkan peta; geser pin manual bila perlu. */
+  function onQuickLocate() {
+    if (!navigator.geolocation) { el.officeGeoStatus.textContent = "Fitur lokasi tidak tersedia di perangkat ini."; return; }
+    el.officeGeoStatus.style.color = "var(--text-500)";
+    el.officeGeoStatus.textContent = "📍 Mencari lokasi Anda…";
+    navigator.geolocation.getCurrentPosition((pos) => {
+      setOfficePoint(pos.coords.latitude, pos.coords.longitude, 19);
+      el.officeGeoStatus.style.color = pos.coords.accuracy <= 20 ? "var(--success-600)" : "var(--warning-600)";
+      el.officeGeoStatus.textContent = `📍 Peta dipindah ke lokasi Anda (akurasi ±${Math.round(pos.coords.accuracy)} m). Geser pin bila perlu, atau pakai Kalibrasi untuk hasil paling presisi.`;
+    }, (err) => {
+      el.officeGeoStatus.style.color = "var(--danger-600)";
+      el.officeGeoStatus.textContent = "❌ " + geoErrorMessage(err);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 });
+  }
+
+  /** Salin potongan kode config.js supaya titik berlaku di semua HP karyawan. */
+  function onCopyConfigSnippet() {
+    const p = officeLatLon();
+    if (!p) { showToast("Isi latitude & longitude dulu.", "danger"); return; }
+    const snippet = `OFFICE_LOCATION: {\n    latitude: ${p.lat.toFixed(7)},\n    longitude: ${p.lon.toFixed(7)}\n  },\n  OFFICE_MAPS_URL: "https://www.google.com/maps?q=${p.lat.toFixed(7)},${p.lon.toFixed(7)}",\n  OFFICE_CALIBRATED: true,\n  SETTINGS_VERSION: ${(CONFIG.SETTINGS_VERSION || 0) + 1},`;
+    const done = () => showToast("Kode disalin. Tempel menggantikan blok OFFICE_LOCATION di config.js.", "success");
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(snippet).then(done, () => window.prompt("Salin kode ini:", snippet));
+    else window.prompt("Salin kode ini:", snippet);
   }
 
   /** Kalibrasi: berdiri di titik absen → kunci GPS ±20 detik, rata-rata berbobot. */
@@ -1171,6 +1275,7 @@
     if (calibrating) { calibrating.cancel(); return; }
     const btn = el.officeUseMyLocationBtn, label = btn.textContent;
     btn.textContent = "⏹ Batalkan kalibrasi";
+    el.officeGeoStatus.style.color = "var(--text-500)";
     el.officeGeoStatus.textContent = "📡 Mengunci GPS… diamkan HP di titik absen.";
     calibrating = getCurrentPositionOnce({
       maxWaitMs: 20000, targetAccuracy: 6, minSamples: 8,
@@ -1178,14 +1283,13 @@
     });
     calibrating.then((res) => {
       const f = res.fix;
-      el.officeLat.value = f.lat.toFixed(7);
-      el.officeLon.value = f.lon.toFixed(7);
+      setOfficePoint(f.lat, f.lon, 19);
       const acc = Math.round(f.accuracy);
       const good = f.accuracy <= 15;
       el.officeGeoStatus.style.color = good ? "var(--success-600)" : "var(--warning-600)";
       el.officeGeoStatus.textContent = good
         ? `✅ Terkunci: akurasi ±${acc} m dari ${f.used} pembacaan. Simpan jika Anda berdiri tepat di titik absen.`
-        : `⚠️ Akurasi hanya ±${acc} m. Untuk hasil terbaik, ulangi di area terbuka dengan GPS "akurasi tinggi" — atau tempel koordinat dari Google Maps.`;
+        : `⚠️ Akurasi hanya ±${acc} m. Untuk hasil terbaik, ulangi di area terbuka dengan GPS "akurasi tinggi" — atau geser pin di peta / tempel koordinat dari Google Maps.`;
     }).catch((err) => {
       el.officeGeoStatus.style.color = "var(--danger-600)";
       el.officeGeoStatus.textContent = "❌ " + (err && err.message ? err.message : "Gagal mengambil lokasi.");
@@ -1354,7 +1458,7 @@
       baseFilename: "laporan-" + Store.currentPeriod().replace(" ", "-").toLowerCase(),
       pdf: {
         title: "Laporan Ringkasan Karyawan",
-        subtitle: "PT. Depo PRG — periode " + Store.currentPeriod(),
+        subtitle: "PT. Digital PRG — periode " + Store.currentPeriod(),
         meta: [["Total Karyawan Aktif", String(users.length)]],
         table: { head: header, body }
       }

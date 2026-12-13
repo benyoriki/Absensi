@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — EMPLOYEE DASHBOARD LOGIC
+   DIGITAL PRG ATTENDANCE — EMPLOYEE DASHBOARD LOGIC
    ========================================================================== */
 (function () {
   "use strict";
@@ -325,7 +325,7 @@
       el.welcomeSub.textContent = [fresh0.position, fresh0.department].filter(Boolean).join(" · ") || "Karyawan";
     }
     if (el.statRadius) el.statRadius.textContent = CONFIG.ATTENDANCE_RADIUS + " m";
-    if (el.officeInfo) el.officeInfo.textContent = "Titik absen: " + Number(CONFIG.OFFICE_LOCATION.latitude).toFixed(6) + ", " + Number(CONFIG.OFFICE_LOCATION.longitude).toFixed(6) + " (PT. Depo PRG)";
+    if (el.officeInfo) el.officeInfo.textContent = "Titik absen: " + Number(CONFIG.OFFICE_LOCATION.latitude).toFixed(6) + ", " + Number(CONFIG.OFFICE_LOCATION.longitude).toFixed(6) + " (PT. Digital PRG)";
     el.avatarBtn.innerHTML = avatarMarkup(user); syncWelcomeAvatar(user);
     // Bug fix: label radius sebelumnya di-hardcode di HTML ("15m" / "15
     // meter"), jadi kalau CONFIG.ATTENDANCE_RADIUS diubah, teksnya jadi

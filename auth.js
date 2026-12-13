@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — LOGIN PAGE LOGIC
+   DIGITAL PRG ATTENDANCE — LOGIN PAGE LOGIC
    ========================================================================== */
 (function () {
   "use strict";

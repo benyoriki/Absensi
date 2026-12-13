@@ -1,7 +1,7 @@
 {
-  "name": "PT. Depo PRG",
-  "short_name": "Depo PRG",
-  "description": "PT. Depo PRG Employee Portal & HRIS",
+  "name": "PT. Digital PRG",
+  "short_name": "Digital PRG",
+  "description": "PT. Digital PRG Employee Portal & HRIS",
   "id": "./index.html",
   "lang": "id",
   "start_url": "index.html",

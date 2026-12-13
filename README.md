@@ -1,4 +1,7 @@
-# PT. Depo PRG — Employee Portal & HRIS 2026 (Build v42)
+# PT. Digital PRG — Employee Portal & HRIS 2026 (Build v48)
+
+> **v48**: lihat `CHANGELOG-V48.md` (peta pemilih titik absen, loading screen baru, nama PT. Digital PRG).
+
 
 > **v42 — Final Visual Polish**: lihat `CHANGELOG-V42.md` dan `LAPORAN-PENGUJIAN-V42.md`. Satu stylesheet (`style.css`), cache `depoprg-shell-v42`.
 
@@ -20,11 +23,11 @@ Catatan: localStorage = penyimpanan lokal browser, **bukan** database server dan
 
 ---
 
-# PT. Depo PRG — Absensi Digital
+# PT. Digital PRG — Absensi Digital
 
 **Perubahan terbaru**
 - Semua file di root (tanpa folder) — upload langsung ke root repo GitHub.
-- Nama aplikasi: **PT. Depo PRG**. Ikon baru, bingkai 5%.
+- Nama aplikasi: **PT. Digital PRG**. Ikon baru, bingkai 5%.
 - **Absen foto**: Absen Masuk/Pulang membuka kamera; foto distempel jam, tanggal, hari, alamat, koordinat, kompas, nama, jarak, dan kode verifikasi (`photo.js`). Foto disimpan di IndexedDB perangkat.
 - Titik absen: link Maps `https://maps.app.goo.gl/pZUmxACbiEQcC6wW6?g_st=ac`, radius **30 m + toleransi GPS hingga 20 m** (`config.js`). Cek koordinat di `config.js` / menu Admin > Lokasi Kantor.
 
@@ -32,7 +35,7 @@ Catatan: localStorage = penyimpanan lokal browser, **bukan** database server dan
 
 ---
 
-# PT. Depo PRG — Absensi — PT. Depo PRG (Build v12)
+# PT. Digital PRG — Absensi — PT. Digital PRG (Build v12)
 
 Sistem absensi karyawan berbasis browser (HTML/CSS/JavaScript murni, tanpa
 framework, tanpa build step, siap dijalankan di GitHub Pages).

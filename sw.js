@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DEPO PRG ATTENDANCE — SERVICE WORKER (v46)
+   DIGITAL PRG ATTENDANCE — SERVICE WORKER (v48)
    ==========================================================================
    Tujuan: (1) memenuhi syarat "installable PWA" di Chrome/Edge/Android
    (Add to Home Screen benar-benar muncul sebagai app, bukan cuma shortcut
@@ -18,32 +18,34 @@
    otomatis membuang cache versi sebelumnya saat diaktifkan kembali.
    ========================================================================== */
 
-const CACHE_VERSION = "depoprg-shell-v47";
+const CACHE_VERSION = "digitalprg-shell-v48";
 const APP_SHELL = [
   "index.html",
   "register.html",
   "employee.html",
   "admin.html",
-  "style.css?v=47",
-  "style-v43.css?v=47",
-  "style-v44.css?v=47",
-  "style-v46.css?v=47",
-  "demo-data.js?v=47",
-  "adapt.js?v=47",
-  "ui-v42.js?v=47",
-  "config.js?v=47",
-  "store.js?v=47",
-  "ui-common.js?v=47",
-  "modal.js?v=47",
-  "geo.js?v=47",
-  "auth.js?v=47",
-  "chat.js?v=47",
-  "photo.js?v=47",
-  "report-export.js?v=47",
-  "employee.js?v=47",
-  "ui-enhance.js?v=47",
-  "admin.js?v=47",
-  "register.js?v=47",
+  "style.css?v=48",
+  "style-v43.css?v=48",
+  "style-v44.css?v=48",
+  "style-v46.css?v=48",
+  "style-v48.css?v=48",
+  "demo-data.js?v=48",
+  "adapt.js?v=48",
+  "ui-v42.js?v=48",
+  "config.js?v=48",
+  "store.js?v=48",
+  "ui-common.js?v=48",
+  "modal.js?v=48",
+  "geo.js?v=48",
+  "location-picker.js?v=48",
+  "auth.js?v=48",
+  "chat.js?v=48",
+  "photo.js?v=48",
+  "report-export.js?v=48",
+  "employee.js?v=48",
+  "ui-enhance.js?v=48",
+  "admin.js?v=48",
+  "register.js?v=48",
   "manifest.webmanifest",
   "logo-192.png",
   "logo-512.png",

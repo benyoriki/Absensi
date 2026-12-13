@@ -45,7 +45,7 @@
   })();
   </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Dashboard Karyawan — PT. Depo PRG</title>
+<title>Dashboard Karyawan — PT. Digital PRG</title>
 <link rel="icon" type="image/png" sizes="192x192" href="logo-192.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="logo-32.png" />
 <link rel="apple-touch-icon" href="logo-192.png" />
@@ -53,39 +53,41 @@
 <meta name="theme-color" content="#14264A" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="PT. Depo PRG" />
+<meta name="apple-mobile-web-app-title" content="PT. Digital PRG" />
 <meta name="mobile-web-app-capable" content="yes" />
 <script>(function(){try{var t=JSON.parse(localStorage.getItem("rakabu_theme"));if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
-<link rel="stylesheet" href="style.css?v=47" />
+<link rel="stylesheet" href="style.css?v=48" />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
-<link rel="stylesheet" href="style-v43.css?v=47" />
-<link rel="stylesheet" href="style-v44.css?v=47" />
-<link rel="stylesheet" href="style-v46.css?v=47" />
-<script src="adapt.js?v=47"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
+<link rel="stylesheet" href="style-v43.css?v=48" />
+<link rel="stylesheet" href="style-v44.css?v=48" />
+<link rel="stylesheet" href="style-v46.css?v=48" />
+<link rel="stylesheet" href="style-v48.css?v=48" />
+<script src="adapt.js?v=48"></script>
 </head>
 <body class="pg-emp">
-<div id="app-loading-screen" class="ld" role="status" aria-live="polite" aria-label="Memuat halaman">
-  <span class="ld__glow ld__glow--a" aria-hidden="true"></span><span class="ld__glow ld__glow--b" aria-hidden="true"></span>
-  <div class="ld__grid" aria-hidden="true"></div>
-  <div class="ld__inner">
-    <div class="ld__logo">
-      <span class="ld__ring" aria-hidden="true"></span><span class="ld__pulse" aria-hidden="true"></span>
-      <span class="ld__tile"><img src="logo-192.png" alt="" width="72" height="72" /></span>
+<div id="app-loading-screen" class="dl" role="status" aria-live="polite" aria-label="Memuat halaman">
+  <div class="dl__bg" aria-hidden="true"><i class="dl__orb dl__orb--a"></i><i class="dl__orb dl__orb--b"></i><i class="dl__grid"></i></div>
+  <div class="dl__stage">
+    <div class="dl__core" aria-hidden="true">
+      <svg class="dl__radar" viewBox="0 0 200 200"><circle class="r1" cx="100" cy="100" r="98"/><circle class="r2" cx="100" cy="100" r="76"/><circle class="r3" cx="100" cy="100" r="54"/><path class="tick" d="M100 -2v10M100 192v10M-2 100h10M192 100h10"/></svg>
+      <span class="dl__sweep"></span>
+      <span class="dl__orbit"><i></i></span>
+      <span class="dl__ping"></span><span class="dl__ping dl__ping--2"></span>
+      <span class="dl__tile"><img src="logo-192.png" alt="" width="86" height="86" /></span>
     </div>
-    <h2 class="ld__brand">PT. Depo PRG</h2>
-    <p class="ld__tag">Absensi Digital &middot; Portal Karyawan</p>
-    <ul class="ld__steps" aria-hidden="true">
-      <li class="ld-step" data-ld-step><i></i>GPS</li>
-      <li class="ld-step" data-ld-step><i></i>Data</li>
-      <li class="ld-step" data-ld-step><i></i>Jadwal</li>
-      <li class="ld-step" data-ld-step><i></i>Siap</li>
-    </ul>
-    <div class="ld__meter">
-      <div class="ld__meter-top"><span id="loading-status-text">Menyiapkan lokasi GPS</span><b id="loading-progress-percent">0%</b></div>
-      <div class="ld__track"><div class="ld__bar" id="loading-progress-bar"></div></div>
+    <h2 class="dl__brand"><b>PT.</b> Digital PRG</h2>
+    <p class="dl__tag">Absensi Digital<span></span>Portal Karyawan</p>
+    <div class="dl__hud">
+      <div class="dl__hud-top"><span id="loading-status-text">Menyiapkan lokasi GPS</span><b id="loading-progress-percent">0%</b></div>
+      <ul class="dl__segs" aria-hidden="true">
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>GPS</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Data</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Jadwal</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Siap</span></li>
+      </ul>
     </div>
-    <p class="ld__credit">Dikembangkan oleh tim <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></p>
+    <p class="dl__credit">Dikembangkan oleh tim <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></p>
   </div>
 </div>
 <a class="skip-link" href="#main">Langsung ke konten utama</a>
@@ -98,7 +100,7 @@
         <img src="logo-192.png" alt="" class="brand-mark__img" />
       </span>
       <div class="brand-text">
-        <h1>PT. Depo PRG</h1>
+        <h1>PT. Digital PRG</h1>
         <p>Employee Portal</p>
         <p class="credit-line">Dikembangkan oleh tim <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></p>
       </div>
@@ -217,7 +219,7 @@
               <button id="gps-refresh-btn" type="button" class="btn btn--primary"><span class="inline-icon" data-icon="refresh" data-icon-size="18"></span> Refresh Lokasi</button>
               <button id="open-maps-btn" type="button" class="btn btn--ghost"><span class="inline-icon" data-icon="mapPinBox" data-icon-size="18"></span> Google Maps</button>
             </div>
-            <p class="fine-print" id="office-info">Lokasi kantor: PT. Depo PRG</p>
+            <p class="fine-print" id="office-info">Lokasi kantor: PT. Digital PRG</p>
             <p id="location-permission-note" class="fine-print"></p>
           </section>
 
@@ -534,15 +536,15 @@
 
 <div id="toast-region" class="toast-region" aria-live="polite"></div>
 
-<script src="config.js?v=47"></script>
-<script src="store.js?v=47"></script>
-<script src="demo-data.js?v=47"></script>
-<script src="ui-common.js?v=47"></script>
-<script src="modal.js?v=47"></script>
-<script src="geo.js?v=47"></script>
-<script src="chat.js?v=47"></script>
-<script src="photo.js?v=47"></script>
-<script src="employee.js?v=47"></script>
-<script src="ui-v42.js?v=47"></script>
+<script src="config.js?v=48"></script>
+<script src="store.js?v=48"></script>
+<script src="demo-data.js?v=48"></script>
+<script src="ui-common.js?v=48"></script>
+<script src="modal.js?v=48"></script>
+<script src="geo.js?v=48"></script>
+<script src="chat.js?v=48"></script>
+<script src="photo.js?v=48"></script>
+<script src="employee.js?v=48"></script>
+<script src="ui-v42.js?v=48"></script>
 </body>
 </html>

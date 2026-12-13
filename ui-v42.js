@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PT. DEPO PRG — UI v42 (Final Visual Polish)
+   PT. DIGITAL PRG — UI v42 (Final Visual Polish)
    Perilaku kecil yang aditif untuk desain mockup. TIDAK menyentuh Store,
    GPS, foto, chat, shift, cuti, lembur, laporan, atau PWA.
    - Login: "Ingat saya" (hanya menyimpan ID karyawan, BUKAN kata sandi),

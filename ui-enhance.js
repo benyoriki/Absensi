@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PT. DEPO PRG — UI ENHANCE (v39, hanya untuk admin.html)
+   PT. DIGITAL PRG — UI ENHANCE (v39, hanya untuk admin.html)
    ==========================================================================
    Peningkatan UX yang BERSIFAT TAMBAHAN dan tidak menyentuh data/Store:
    1. Breadcrumb di setiap judul halaman ("Admin › Nama Halaman").

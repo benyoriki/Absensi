@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PT. DEPO PRG — ABSEN FOTO (kamera + stempel jam/lokasi)
+   PT. DIGITAL PRG — ABSEN FOTO (kamera + stempel jam/lokasi)
    ==========================================================================
    Dipakai saat Absen Masuk & Absen Pulang. Alur:
    1. Kamera dibuka langsung (getUserMedia) — TIDAK bisa memilih foto dari
@@ -191,7 +191,7 @@ const AttendancePhoto = (function () {
       ctx.drawImage(logoImg, pad, pad, logoSize, logoSize); ctx.restore();
     }
     ctx.fillStyle = "#fff"; ctx.font = "800 " + (32 * s) + "px " + FONT;
-    ctx.fillText("PT. Depo PRG", pad + logoSize + 16 * s, pad + 30 * s);
+    ctx.fillText("PT. Digital PRG", pad + logoSize + 16 * s, pad + 30 * s);
     ctx.font = "500 " + (22 * s) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.85)";
     ctx.fillText("Absensi Digital", pad + logoSize + 16 * s, pad + 58 * s);
 
@@ -267,7 +267,7 @@ const AttendancePhoto = (function () {
     ctx.fillText(d.code, 0, 0);
     const cw = ctx.measureText(d.code + "  ").width;
     ctx.font = "500 " + (22 * s) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.85)";
-    ctx.fillText("PT. Depo PRG Verified", cw, 0);
+    ctx.fillText("PT. Digital PRG Verified", cw, 0);
     ctx.restore();
   }
 

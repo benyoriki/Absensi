@@ -1,4 +1,4 @@
-# Catatan Migrasi Firebase (masa depan) — PT. Depo PRG Employee Portal
+# Catatan Migrasi Firebase (masa depan) — PT. Digital PRG Employee Portal
 
 > **Status sekarang: TETAP localStorage.** Tidak ada kode Firebase di paket ini.
 > localStorage hanya penyimpanan lokal di satu browser — data **tidak** sinkron
