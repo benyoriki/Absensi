@@ -1,6 +1,6 @@
 # PT. Digital PRG — Employee Portal & HRIS 2026 (Build v49)
 
-> **v49**: lihat `CHANGELOG-V49.md` (template foto baru, dasbor HR). Sebelumnya v48: `CHANGELOG-V48.md`.
+> **v50**: lihat `CHANGELOG-V50.md` (pengambil foto Lens HUD). Sebelumnya: v49 (template foto + dasbor HR), v48.
 
 
 > **v42 — Final Visual Polish**: lihat `CHANGELOG-V42.md` dan `LAPORAN-PENGUJIAN-V42.md`. Satu stylesheet (`style.css`), cache `depoprg-shell-v42`.

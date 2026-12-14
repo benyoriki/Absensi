@@ -360,6 +360,16 @@ const AttendancePhoto = (function () {
    *  - meta: { lat, lon, accuracy, distance } hasil GPS sebelum foto
    *  - onDone({ id, code, address, heading, capturedAt })
    */
+  const ICO_FLIP = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-9a5 5 0 0 0-5 5v1"/><path d="m17 4 3 3-3 3"/><path d="M4 17h9a5 5 0 0 0 5-5v-1"/><path d="m7 20-3-3 3-3"/></svg>';
+  const ICO_TIMER = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5"/><path d="M9.5 2.5h5"/></svg>';
+
+  /**
+   * Pengambil foto absen v50 "Lens HUD":
+   *  - kanvas 3:4 tetap, video di-crop penuh (tanpa garis hitam)
+   *  - preview selfie dicerminkan; hasil foto TIDAK dicerminkan (teks stempel tetap benar)
+   *  - bingkai wajah + garis pindai (DOM, tidak ikut tertulis di foto)
+   *  - indikator cahaya/GPS/jarak real-time, timer 3 detik, lampu senter (bila ada)
+   */
   function open(opts) {
     startCompass(); // harus sinkron dari tap pengguna (syarat iOS)
     loadLogo();
@@ -368,37 +378,58 @@ const AttendancePhoto = (function () {
     const state = {
       stream: null, raf: 0, stopped: false, facing: "user",
       address: "", addressPending: true, code: genCode(),
-      ready: false, lastDraw: 0, shot: null
+      ready: false, lastDraw: 0, shot: null,
+      lum: null, lumAt: 0, timer: 0, counting: null, torch: false
     };
+    const acc = Math.round(meta.accuracy || 0);
+    const accCls = acc <= 10 ? "ok" : acc <= 25 ? "warn" : "bad";
 
     container.innerHTML = `
       <div class="att-cam">
-        <div class="att-cam__stage">
-          <canvas class="att-cam__canvas" width="720" height="960"></canvas>
+        <div class="att-cam__stage" data-q="wait">
+          <canvas class="att-cam__canvas" width="768" height="1024"></canvas>
           <img class="att-cam__shot" alt="Hasil foto absen" hidden />
+          <div class="att-cam__hud" aria-hidden="true">
+            <div class="att-cam__oval"><svg viewBox="0 0 100 130" preserveAspectRatio="none"><ellipse cx="50" cy="65" rx="48" ry="63" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="7 9" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg><i></i></div>
+          </div>
+          <div class="att-cam__count" hidden></div>
+          <div class="att-cam__flash"></div>
           <div class="att-cam__msg" role="status">Menyiapkan kamera…</div>
         </div>
-        <div class="att-cam__actions" data-step="live">
-          <button type="button" class="btn btn--primary btn--block" data-act="shoot" disabled>📷 Ambil Foto</button>
-          <button type="button" class="btn btn--ghost btn--block" data-act="flip">🔄 Ganti Kamera</button>
-          <button type="button" class="btn btn--ghost btn--block" data-act="back">Kembali</button>
+        <div data-step="live">
+          <div class="att-cam__tip" id="att-tip" role="status" aria-live="polite"><i></i><span>Menyiapkan kamera…</span></div>
+          <div class="att-cam__chips">
+            <span class="att-chip att-chip--${accCls}">📡 GPS ±${acc} m</span>
+            <span class="att-chip att-chip--ok">📍 ${Number(meta.distance || 0).toFixed(1)} m dari titik</span>
+            <span class="att-chip" data-chip="light">☀️ Cahaya…</span>
+            <button type="button" class="att-chip att-chip--btn" data-act="torch" hidden aria-pressed="false">🔦 Lampu</button>
+          </div>
+          <div class="att-cam__bar">
+            <button type="button" class="att-ib" data-act="flip" aria-label="Ganti kamera"><span>${ICO_FLIP}</span><em>Putar</em></button>
+            <button type="button" class="att-shutter" data-act="shoot" disabled aria-label="Ambil foto"><i></i></button>
+            <button type="button" class="att-ib" data-act="timer" aria-pressed="false" aria-label="Timer 3 detik"><span>${ICO_TIMER}</span><em>Timer <b>Off</b></em></button>
+          </div>
+          <button type="button" class="att-back" data-act="back">Kembali</button>
         </div>
         <div class="att-cam__actions" data-step="review" hidden>
+          <div class="att-cam__ok">✓ Foto siap — periksa wajah &amp; stempel terbaca jelas</div>
           <button type="button" class="btn btn--primary btn--block" data-act="use">${type === "check-in" ? "✅ Gunakan Foto & Absen Masuk" : "✅ Gunakan Foto & Absen Pulang"}</button>
           <button type="button" class="btn btn--ghost btn--block" data-act="retake">↺ Ulangi Foto</button>
         </div>
       </div>`;
 
-    const canvas = container.querySelector(".att-cam__canvas");
-    const shotImg = container.querySelector(".att-cam__shot");
-    const msg = container.querySelector(".att-cam__msg");
-    const liveActions = container.querySelector('[data-step="live"]');
-    const reviewActions = container.querySelector('[data-step="review"]');
-    const shootBtn = container.querySelector('[data-act="shoot"]');
-    const useBtn = container.querySelector('[data-act="use"]');
+    const $ = (sel) => container.querySelector(sel);
+    const stage = $(".att-cam__stage"), canvas = $(".att-cam__canvas"), shotImg = $(".att-cam__shot");
+    const msg = $(".att-cam__msg"), countEl = $(".att-cam__count"), flashEl = $(".att-cam__flash");
+    const liveBox = $('[data-step="live"]'), reviewActions = $('[data-step="review"]');
+    const shootBtn = $('[data-act="shoot"]'), useBtn = $('[data-act="use"]');
+    const timerBtn = $('[data-act="timer"]'), torchBtn = $('[data-act="torch"]');
+    const tipEl = $("#att-tip"), tipTxt = tipEl.querySelector("span"), lightChip = $('[data-chip="light"]');
     const ctx = canvas.getContext("2d");
     const video = document.createElement("video");
     video.setAttribute("playsinline", ""); video.muted = true; video.autoplay = true;
+    const probe = document.createElement("canvas"); probe.width = 24; probe.height = 32;
+    const pctx = probe.getContext("2d", { willReadFrequently: true });
 
     function stamp(now) {
       return {
@@ -409,19 +440,54 @@ const AttendancePhoto = (function () {
       };
     }
 
-    function drawFrame() {
+    /** Video di-crop menutupi seluruh kanvas 3:4 (tanpa garis hitam). */
+    function drawFrame(mirror) {
       if (!video.videoWidth) return false;
-      const sc = Math.min(1, MAX_EDGE / Math.max(video.videoWidth, video.videoHeight));
-      const cw = Math.round(video.videoWidth * sc), ch = Math.round(video.videoHeight * sc);
-      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-      ctx.drawImage(video, 0, 0, cw, ch);
+      const cw = canvas.width, ch = canvas.height, vw = video.videoWidth, vh = video.videoHeight;
+      const sc = Math.max(cw / vw, ch / vh), sw = cw / sc, sh = ch / sc;
+      ctx.save();
+      if (mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cw, ch);
+      ctx.restore();
       drawStamp(ctx, cw, ch, stamp(new Date()));
       return true;
     }
 
+    /** Ukur kecerahan (rata-rata luminansi) ±1,5×/detik — murah, 24×32 piksel. */
+    function sampleLight(ts) {
+      if (ts - state.lumAt < 700 || !video.videoWidth) return;
+      state.lumAt = ts;
+      try {
+        pctx.drawImage(video, 0, 0, 24, 32);
+        const d = pctx.getImageData(0, 0, 24, 32).data;
+        let sum = 0;
+        for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        state.lum = sum / (d.length / 4);
+      } catch (e) { state.lum = null; }
+      updateQuality();
+    }
+
+    function updateQuality() {
+      const L = state.lum;
+      let q = "good", tip = "Tahan posisi, lalu ketuk tombol";
+      let lt = "☀️ Cahaya baik", lc = "ok";
+      if (!state.ready) { q = "wait"; tip = "Menyiapkan kamera…"; lt = "☀️ Cahaya…"; lc = ""; }
+      else if (L != null && L < 12) { q = "bad"; tip = "Kamera tertutup / terlalu gelap"; lt = "🌑 Gelap sekali"; lc = "bad"; }
+      else if (L != null && L < 55) { q = "warn"; tip = "Kurang terang — cari tempat lebih terang"; lt = "🌗 Kurang terang"; lc = "warn"; }
+      else if (L != null && L > 215) { q = "warn"; tip = "Terlalu silau — jangan menghadap cahaya langsung"; lt = "🔆 Terlalu terang"; lc = "warn"; }
+      else if (state.addressPending) { q = "warn"; tip = "Mencari alamat…"; }
+      stage.dataset.q = q;
+      state.quality = q;
+      tipTxt.textContent = tip; tipEl.dataset.q = q;
+      lightChip.textContent = lt; lightChip.className = "att-chip" + (lc ? " att-chip--" + lc : "");
+      refreshShootBtn();
+    }
+
     function stopCamera() {
       state.stopped = true;
+      cancelCount();
       if (state.raf) cancelAnimationFrame(state.raf);
+      state.raf = 0;
       if (state.stream) { state.stream.getTracks().forEach((t) => t.stop()); state.stream = null; }
       video.srcObject = null;
     }
@@ -430,15 +496,19 @@ const AttendancePhoto = (function () {
       if (state.stopped) return;
       const modal = document.getElementById("attendance-modal");
       if (!canvas.isConnected || (modal && modal.hidden)) { stopCamera(); return; }
-      if (ts - state.lastDraw > 66) { state.lastDraw = ts; drawFrame(); }
+      if (ts - state.lastDraw > 66) { state.lastDraw = ts; drawFrame(state.facing === "user"); }
+      sampleLight(ts);
       state.raf = requestAnimationFrame(loop);
     }
 
-    function refreshShootBtn() { shootBtn.disabled = !(state.ready && !state.addressPending); }
+    function refreshShootBtn() {
+      shootBtn.disabled = !(state.ready && !state.addressPending && state.quality !== "bad") && !state.counting;
+    }
 
     async function startStream() {
-      state.ready = false; refreshShootBtn();
+      state.ready = false; state.lum = null; state.quality = "wait"; updateQuality();
       msg.hidden = false; msg.textContent = "Menyiapkan kamera…";
+      torchBtn.hidden = true; state.torch = false; torchBtn.setAttribute("aria-pressed", "false");
       if (state.stream) { state.stream.getTracks().forEach((t) => t.stop()); state.stream = null; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         msg.textContent = "Browser ini tidak mendukung kamera, atau halaman tidak dibuka lewat HTTPS. Absen foto tidak dapat dilakukan.";
@@ -446,51 +516,95 @@ const AttendancePhoto = (function () {
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: state.facing, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false
+          video: { facingMode: { ideal: state.facing }, width: { ideal: 1080 }, height: { ideal: 1440 } }, audio: false
         });
         if (state.stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
         state.stream = stream; video.srcObject = stream;
         await video.play().catch(() => {});
         state.ready = true; msg.hidden = true;
         state.stopped = false;
+        try {
+          const caps = stream.getVideoTracks()[0].getCapabilities ? stream.getVideoTracks()[0].getCapabilities() : {};
+          torchBtn.hidden = !caps.torch;
+        } catch (e) { torchBtn.hidden = true; }
         if (!state.raf) state.raf = requestAnimationFrame(loop);
-        refreshShootBtn();
+        updateQuality();
       } catch (err) {
         msg.hidden = false; msg.textContent = cameraErrorMessage(err);
+        tipTxt.textContent = "Kamera tidak tersedia";
       }
     }
 
     // Alamat dicari paralel dengan kamera.
     reverseGeocode(meta.lat, meta.lon).then((a) => {
-      state.address = a; state.addressPending = false; refreshShootBtn();
+      state.address = a; state.addressPending = false; updateQuality();
     });
 
     function showReview(dataUrl) {
       state.shot = { dataUrl, at: Date.now(), address: state.address, heading: compassHeading };
       shotImg.src = dataUrl; shotImg.hidden = false; canvas.hidden = true;
-      liveActions.hidden = true; reviewActions.hidden = false;
+      stage.dataset.q = "done";
+      liveBox.hidden = true; reviewActions.hidden = false;
     }
 
     function retake() {
       state.shot = null; state.code = genCode();
       shotImg.hidden = true; canvas.hidden = false;
-      reviewActions.hidden = true; liveActions.hidden = false;
+      reviewActions.hidden = true; liveBox.hidden = false;
       state.stopped = false; state.raf = 0;
       startStream();
     }
 
+    function cancelCount() {
+      if (state.counting) { clearInterval(state.counting); state.counting = null; }
+      countEl.hidden = true;
+      shootBtn.classList.remove("is-counting");
+    }
+
+    function shootNow() {
+      cancelCount();
+      if (!drawFrame(false)) return;                  // hasil foto TIDAK dicerminkan
+      flashEl.classList.remove("is-on"); void flashEl.offsetWidth; flashEl.classList.add("is-on");
+      try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) { /* abaikan */ }
+      const url = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+      stopCamera();
+      showReview(url);
+    }
+
+    function startShoot() {
+      if (state.counting) { cancelCount(); refreshShootBtn(); return; }   // ketuk lagi = batal
+      if (!state.timer) { shootNow(); return; }
+      let n = state.timer;
+      countEl.hidden = false; countEl.textContent = n;
+      shootBtn.classList.add("is-counting");
+      state.counting = setInterval(() => {
+        n--;
+        if (n <= 0) { shootNow(); return; }
+        countEl.textContent = n;
+        countEl.classList.remove("tick"); void countEl.offsetWidth; countEl.classList.add("tick");
+      }, 1000);
+    }
+
     container.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-act]");
-      if (!btn || btn.disabled) return;
+      if (!btn || (btn.disabled && !(btn.dataset.act === "shoot" && state.counting))) return;
       const act = btn.dataset.act;
       if (act === "shoot") {
-        if (!drawFrame()) return;
-        const url = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
-        stopCamera();
-        showReview(url);
+        startShoot();
       } else if (act === "flip") {
+        cancelCount();
         state.facing = state.facing === "user" ? "environment" : "user";
         startStream();
+      } else if (act === "timer") {
+        state.timer = state.timer ? 0 : 3;
+        btn.setAttribute("aria-pressed", String(!!state.timer));
+        btn.querySelector("b").textContent = state.timer ? "3 dtk" : "Off";
+      } else if (act === "torch") {
+        try {
+          state.torch = !state.torch;
+          await state.stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: state.torch }] });
+          btn.setAttribute("aria-pressed", String(state.torch));
+        } catch (err) { state.torch = false; btn.hidden = true; }
       } else if (act === "retake") {
         retake();
       } else if (act === "back") {
@@ -522,6 +636,7 @@ const AttendancePhoto = (function () {
       }
     });
 
+    updateQuality();
     startStream();
   }
 
