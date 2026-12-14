@@ -23,7 +23,7 @@ const AttendancePhoto = (function () {
   const MAX_EDGE = 1024;          // sisi terpanjang foto (px)
   const JPEG_QUALITY = 0.8;
   const MAX_PREVIEW_AGE_MS = 2 * 60 * 1000; // foto > 2 menit harus diulang
-  const FONT = "'Inter','Segoe UI',Roboto,Arial,sans-serif";
+  const FONT = "'Plus Jakarta Sans','Inter','Segoe UI',Roboto,Arial,sans-serif";
   const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
   const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
   const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -166,109 +166,183 @@ const AttendancePhoto = (function () {
     ctx.closePath();
   }
 
+  /* Pin lokasi kecil (path), dipakai di baris alamat. */
+  function drawPin(ctx, cx, top, size, color) {
+    const r = size * 0.36;
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath();
+    ctx.arc(cx, top + r, r, Math.PI * 0.82, Math.PI * 2.18);
+    ctx.lineTo(cx, top + size); ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(cx, top + r, r * 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  /* Batang sinyal GPS: makin akurat makin hijau & tinggi. */
+  function drawSignal(ctx, x, baseY, u, accuracy) {
+    const a = Number(accuracy) || 99;
+    const n = a <= 10 ? 4 : a <= 20 ? 3 : a <= 35 ? 2 : 1;
+    const col = n >= 3 ? "#34D399" : n === 2 ? "#FBBF24" : "#F87171";
+    for (let i = 0; i < 4; i++) {
+      const bh = (7 + i * 5) * u;
+      ctx.fillStyle = i < n ? col : "rgba(255,255,255,.25)";
+      roundRect(ctx, x + i * 9 * u, baseY - bh, 6 * u, bh, 2 * u); ctx.fill();
+    }
+    return 34 * u;
+  }
+
+  function fitText(ctx, text, maxW) {
+    let t = String(text);
+    if (ctx.measureText(t).width <= maxW) return t;
+    while (t.length > 3 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+    return t.replace(/\s+$/, "") + "…";
+  }
+
+  /**
+   * Template foto v48 "Glass HUD": panel kaca di bawah (jam, alamat, data GPS),
+   * lencana jenis absen berwarna, braket bidik di sudut, dan baris
+   * pengembang + kode verifikasi di dasar. Semua diukur dari sisi terpendek
+   * foto (u) sehingga rapi di potret maupun lanskap.
+   */
   function drawStamp(ctx, w, h, d) {
-    const s = w / 720;
-    const pad = 28 * s;
+    const u = Math.min(w / 720, h / 960);
+    const pad = 26 * u;
     const now = d.now;
-
-    // Gradasi gelap atas & bawah supaya teks terbaca di foto terang.
-    let g = ctx.createLinearGradient(0, 0, 0, h * 0.2);
-    g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h * 0.2);
-    const gh = h * 0.5;
-    g = ctx.createLinearGradient(0, h - gh, 0, h);
-    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.55, "rgba(0,0,0,.6)"); g.addColorStop(1, "rgba(0,0,0,.85)");
-    ctx.fillStyle = g; ctx.fillRect(0, h - gh, w, gh);
-
+    const checkIn = d.type === "check-in";
+    const accent = checkIn ? "#2DD4BF" : "#FBBF24";
     ctx.textBaseline = "alphabetic";
 
-    // --- Kiri atas: logo + nama perusahaan
-    const logoSize = 64 * s;
-    ctx.fillStyle = "#fff";
-    roundRect(ctx, pad, pad, logoSize, logoSize, 14 * s); ctx.fill();
+    // Gradasi atas tipis supaya header terbaca di latar terang.
+    let g = ctx.createLinearGradient(0, 0, 0, 190 * u);
+    g.addColorStop(0, "rgba(4,8,28,.62)"); g.addColorStop(1, "rgba(4,8,28,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, 190 * u);
+
+    // Braket bidik di keempat sudut.
+    const inset = 12 * u, bl = 30 * u;
+    ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 3.5 * u; ctx.lineCap = "round";
+    [[inset, inset, 1, 1], [w - inset, inset, -1, 1], [inset, h - inset, 1, -1], [w - inset, h - inset, -1, -1]].forEach((c) => {
+      ctx.beginPath(); ctx.moveTo(c[0], c[1] + bl * c[3]); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0] + bl * c[2], c[1]); ctx.stroke();
+    });
+
+    // --- Header kiri: logo + nama
+    const ls = 60 * u, hx = pad + 4 * u, hy = pad + 8 * u;
+    ctx.fillStyle = "#fff"; roundRect(ctx, hx, hy, ls, ls, 17 * u); ctx.fill();
     if (logoImg && logoImg.complete && logoImg.naturalWidth) {
-      ctx.save(); roundRect(ctx, pad, pad, logoSize, logoSize, 14 * s); ctx.clip();
-      ctx.drawImage(logoImg, pad, pad, logoSize, logoSize); ctx.restore();
+      ctx.save(); roundRect(ctx, hx, hy, ls, ls, 17 * u); ctx.clip(); ctx.drawImage(logoImg, hx, hy, ls, ls); ctx.restore();
     }
-    ctx.fillStyle = "#fff"; ctx.font = "800 " + (32 * s) + "px " + FONT;
-    ctx.fillText("PT. Digital PRG", pad + logoSize + 16 * s, pad + 30 * s);
-    ctx.font = "500 " + (22 * s) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.85)";
-    ctx.fillText("Absensi Digital", pad + logoSize + 16 * s, pad + 58 * s);
+    ctx.fillStyle = "#fff"; ctx.font = "800 " + (30 * u) + "px " + FONT;
+    ctx.fillText("PT. Digital PRG", hx + ls + 14 * u, hy + 27 * u);
+    ctx.font = "600 " + (20 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.78)";
+    ctx.fillText("Absensi Digital", hx + ls + 14 * u, hy + 52 * u);
 
-    // --- Kanan atas: lencana jenis absen
-    const badge = d.type === "check-in" ? "ABSEN MASUK" : "ABSEN PULANG";
-    ctx.font = "800 " + (24 * s) + "px " + FONT;
-    const bw = ctx.measureText(badge).width + 36 * s;
-    const bh = 44 * s;
-    ctx.fillStyle = "#F5A623";
-    roundRect(ctx, w - pad - bw, pad + 10 * s, bw, bh, bh / 2); ctx.fill();
-    ctx.fillStyle = "#1a1a1a";
-    ctx.fillText(badge, w - pad - bw + 18 * s, pad + 10 * s + 30 * s);
+    // --- Header kanan: lencana (hijau-teal = masuk, amber = pulang)
+    const badge = checkIn ? "MASUK" : "PULANG";
+    ctx.font = "800 " + (22 * u) + "px " + FONT;
+    const bw = ctx.measureText(badge).width + 62 * u, bh = 44 * u;
+    const bx = w - pad - 4 * u - bw, by = hy + 8 * u;
+    g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    g.addColorStop(0, checkIn ? "#14B8A6" : "#F59E0B"); g.addColorStop(1, checkIn ? "#22C55E" : "#FB923C");
+    ctx.fillStyle = g; roundRect(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx + 24 * u, by + bh / 2, 6 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = checkIn ? "#042F2E" : "#3B1D00";
+    ctx.fillText(badge, bx + 40 * u, by + bh / 2 + 8 * u);
 
-    // --- Bawah: dihitung dari bawah ke atas
-    const rightReserve = 56 * s; // ruang untuk teks vertikal di tepi kanan
-    const contentW = w - pad * 2 - rightReserve;
-
-    // Kotak koordinat/kompas/karyawan
-    const lineH = 38 * s;
-    const boxLines = [
-      "Koordinat: " + formatCoord(d.lat, d.lon),
-      "Kompas: " + headingText(d.heading) + "   ·   Akurasi GPS ±" + Math.round(d.accuracy || 0) + " m",
-      d.name + (d.userId ? " (" + d.userId + ")" : "") + "   ·   " + d.distance.toFixed(1) + " m dari titik absen"
-    ];
-    ctx.font = "500 " + (24 * s) + "px " + FONT;
-    const boxH = lineH * boxLines.length + 18 * s;
-    const boxY = h - pad - boxH;
-    ctx.fillStyle = "rgba(255,255,255,.16)";
-    roundRect(ctx, pad, boxY, contentW, boxH, 12 * s); ctx.fill();
-    ctx.fillStyle = "#fff";
-    boxLines.forEach((t, i) => {
-      let txt = t;
-      while (ctx.measureText(txt).width > contentW - 28 * s && txt.length > 8) txt = txt.slice(0, -2);
-      if (txt !== t) txt = txt.replace(/\s+$/, "") + "…";
-      ctx.fillText(txt, pad + 14 * s, boxY + 9 * s + lineH * (i + 0.72));
-    });
-
-    // Alamat (maks 3 baris)
-    ctx.font = "500 " + (30 * s) + "px " + FONT;
+    // --- Panel kaca bawah (dihitung dari bawah ke atas)
+    const px = pad, pw = w - pad * 2, ip = 22 * u;       // ip = padding dalam
+    const innerW = pw - ip * 2;
+    const footH = 44 * u, statH = 62 * u, addrLH = 33 * u, coordH = 32 * u, timeH = 96 * u;
+    ctx.font = "600 " + (26 * u) + "px " + FONT;
     const addrText = d.address || (d.addressPending ? "Mencari alamat…" : "Alamat tidak tersedia (tanpa koneksi internet)");
-    const addrLines = wrapLines(ctx, addrText, contentW, 3);
-    const addrLH = 38 * s;
-    const addrBottom = boxY - 14 * s;
-    ctx.fillStyle = "#fff";
-    addrLines.forEach((t, i) => {
-      const y = addrBottom - (addrLines.length - 1 - i) * addrLH - 8 * s;
-      ctx.fillText(t, pad, y);
-    });
-    const addrTop = addrBottom - addrLines.length * addrLH;
+    const addrLines = wrapLines(ctx, addrText, innerW - 34 * u, 2);
+    const ph = ip + timeH + 10 * u + addrLines.length * addrLH + coordH + 12 * u + statH + 10 * u + footH;
+    const py = h - pad - ph;
+    g = ctx.createLinearGradient(0, py, 0, py + ph);
+    g.addColorStop(0, "rgba(8,14,44,.66)"); g.addColorStop(1, "rgba(5,9,30,.86)");
+    ctx.fillStyle = g; roundRect(ctx, px, py, pw, ph, 28 * u); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 1.5 * u; roundRect(ctx, px, py, pw, ph, 28 * u); ctx.stroke();
+    // garis aksen di tepi atas panel
+    g = ctx.createLinearGradient(px + 28 * u, 0, px + pw * 0.5, 0);
+    g.addColorStop(0, accent); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(px + 28 * u, py, pw * 0.5 - 28 * u, 3.5 * u);
 
-    // Jam besar + garis oranye + tanggal & hari
+    // Jam besar + detik kecil | tanggal & hari rata kanan
+    let y = py + ip;
     const timeStr = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
-    const timeFont = 112 * s;
-    ctx.font = "800 " + timeFont + "px " + FONT;
+    const tf = 100 * u;
+    ctx.font = "800 " + tf + "px " + FONT; ctx.fillStyle = "#fff";
     const tw = ctx.measureText(timeStr).width;
-    const timeBase = addrTop - 22 * s;
-    ctx.fillStyle = "#fff";
-    ctx.fillText(timeStr, pad, timeBase);
-    ctx.fillStyle = "#F5A623";
-    ctx.fillRect(pad + tw + 18 * s, timeBase - timeFont * 0.82, 6 * s, timeFont * 0.82);
-    ctx.fillStyle = "#fff"; ctx.font = "700 " + (36 * s) + "px " + FONT;
-    const dx = pad + tw + 38 * s;
-    ctx.fillText(now.getDate() + " " + MONTHS[now.getMonth()] + " " + now.getFullYear(), dx, timeBase - timeFont * 0.46);
-    ctx.font = "600 " + (34 * s) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.92)";
-    ctx.fillText(DAYS[now.getDay()], dx, timeBase - 2 * s);
+    const tBase = y + tf * 0.80;
+    ctx.fillText(timeStr, px + ip, tBase);
+    ctx.font = "700 " + (38 * u) + "px " + FONT; ctx.fillStyle = accent;
+    const secStr = ":" + pad2(now.getSeconds());
+    ctx.fillText(secStr, px + ip + tw + 4 * u, tBase);
+    const secW = ctx.measureText(secStr).width;
+    let df = 30 * u;
+    const dateStr = now.getDate() + " " + MONTHS[now.getMonth()] + " " + now.getFullYear();
+    ctx.font = "800 " + df + "px " + FONT;
+    const room = innerW - tw - secW - 24 * u;
+    while (ctx.measureText(dateStr).width > room && df > 18 * u) { df -= 1 * u; ctx.font = "800 " + df + "px " + FONT; }
+    ctx.textAlign = "right"; ctx.fillStyle = "#fff";
+    ctx.fillText(dateStr, px + pw - ip, tBase - 30 * u);
+    ctx.font = "600 " + (26 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.8)";
+    ctx.fillText(DAYS[now.getDay()], px + pw - ip, tBase - 0 * u);
+    ctx.textAlign = "left";
+    y += timeH + 10 * u;
 
-    // Teks vertikal di tepi kanan: kode verifikasi
-    ctx.save();
-    ctx.translate(w - 22 * s, h - pad);
-    ctx.rotate(-Math.PI / 2);
-    ctx.font = "800 " + (22 * s) + "px " + FONT;
-    ctx.fillStyle = "#fff";
-    ctx.fillText(d.code, 0, 0);
-    const cw = ctx.measureText(d.code + "  ").width;
-    ctx.font = "500 " + (22 * s) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.85)";
-    ctx.fillText("PT. Digital PRG Verified", cw, 0);
-    ctx.restore();
+    // Alamat dengan pin
+    drawPin(ctx, px + ip + 11 * u, y + 5 * u, 26 * u, accent);
+    ctx.font = "600 " + (26 * u) + "px " + FONT; ctx.fillStyle = "#fff";
+    addrLines.forEach((t, i) => ctx.fillText(t, px + ip + 34 * u, y + 25 * u + i * addrLH));
+    y += addrLines.length * addrLH;
+    // Koordinat + arah kompas
+    ctx.font = "500 " + (21 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.72)";
+    const hd = headingText(d.heading);
+    ctx.fillText(fitText(ctx, formatCoord(d.lat, d.lon) + (hd !== "—" ? "  ·  Arah " + hd : ""), innerW - 34 * u), px + ip + 34 * u, y + 24 * u);
+    y += coordH + 12 * u;
+
+    // Tiga sel data: Karyawan | Akurasi GPS | Jarak
+    ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 1.5 * u;
+    ctx.beginPath(); ctx.moveTo(px + ip, y - 6 * u); ctx.lineTo(px + pw - ip, y - 6 * u); ctx.stroke();
+    const cols = [innerW * 0.42, innerW * 0.30, innerW * 0.28];
+    let cx = px + ip;
+    const accTxt = "±" + Math.round(d.accuracy || 0) + " m";
+    const distTxt = d.distance.toFixed(1) + " m";
+    const cells = [
+      ["Karyawan" + (d.userId ? " · " + d.userId : ""), d.name],
+      ["Akurasi GPS", accTxt],
+      ["Jarak ke titik", distTxt]
+    ];
+    cells.forEach((c, i) => {
+      const cwid = cols[i] - 10 * u;
+      ctx.font = "600 " + (17 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.58)";
+      ctx.fillText(fitText(ctx, c[0], cwid), cx, y + 18 * u);
+      let off = 0;
+      if (i === 1) off = drawSignal(ctx, cx, y + 52 * u, u, d.accuracy) + 6 * u;
+      ctx.font = "800 " + (26 * u) + "px " + FONT; ctx.fillStyle = "#fff";
+      ctx.fillText(fitText(ctx, c[1], cwid - off), cx + off, y + 50 * u);
+      cx += cols[i];
+    });
+    y += statH + 10 * u;
+
+    // Footer: pengembang (kiri) + kode verifikasi (kanan)
+    ctx.strokeStyle = "rgba(255,255,255,.16)";
+    ctx.beginPath(); ctx.moveTo(px + ip, y); ctx.lineTo(px + pw - ip, y); ctx.stroke();
+    const fb = y + 29 * u;
+    ctx.font = "800 " + (19 * u) + "px " + FONT;
+    const codeStr = "✓ " + d.code;
+    const codeW = ctx.measureText(codeStr).width;
+    ctx.textAlign = "right"; ctx.fillStyle = "#34D399";
+    ctx.fillText(codeStr, px + pw - ip, fb);
+    ctx.textAlign = "left";
+    let fs = 19 * u;
+    const lead = "Website & Sistem Developer ", site = "benyoriki.com";
+    const maxF = innerW - codeW - 18 * u;
+    ctx.font = "600 " + fs + "px " + FONT;
+    while (fs > 12 * u && ctx.measureText(lead).width + (ctx.font = "800 " + fs + "px " + FONT, ctx.measureText(site).width) > maxF) { fs -= 1 * u; ctx.font = "600 " + fs + "px " + FONT; }
+    ctx.font = "600 " + fs + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.68)";
+    ctx.fillText(lead, px + ip, fb);
+    const lw = ctx.measureText(lead).width;
+    ctx.font = "800 " + fs + "px " + FONT; ctx.fillStyle = "#FFC45E";
+    ctx.fillText(site, px + ip + lw, fb);
   }
 
   /* ---------------------------- Kamera ---------------------------- */

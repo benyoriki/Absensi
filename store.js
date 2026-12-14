@@ -1290,6 +1290,30 @@ const Store = (function () {
   }
 
   /**
+   * Daftar kehadiran per karyawan aktif untuk satu hari (dasbor HR, v48).
+   * state: hadir | terlambat | cuti | libur | belum (terjadwal tapi belum absen masuk)
+   */
+  function getRoster(dateKey) {
+    const key = dateKey || localDateKey();
+    const dateObj = dateFromKey(key);
+    const att = getAttendance(), leave = getLeave();
+    const byUser = {};
+    att.forEach((a) => { if (a.date === key) byUser[a.userId] = a; });
+    const out = [];
+    activeEmployees().forEach((u) => {
+      if (u.joinDate && u.joinDate > key) return;
+      const a = byUser[u.id];
+      let state;
+      if (a && (a.status === "hadir" || a.status === "terlambat") && a.checkIn) state = a.status;
+      else if ((a && a.status === "izin") || onApprovedLeave(leave, u.id, key)) state = "cuti";
+      else if (!isScheduledOn(u, dateObj)) state = "libur";
+      else state = "belum";
+      out.push({ user: u, state, att: a || null });
+    });
+    return out;
+  }
+
+  /**
    * Cadangan data (JSON) seluruh key localStorage aplikasi. HANYA-BACA.
    * Tidak menyertakan sesi login & indikator mengetik. Foto absensi ada di
    * IndexedDB perangkat (bukan di sini) sehingga TIDAK ikut tercadangkan.
@@ -1337,6 +1361,6 @@ const Store = (function () {
     // v39 (aditif, hanya-baca)
     SCHEMA_VERSION, ADAPTER_NAME,
     getDailyStats, getAttendanceTrend, getUserMonthSummary, getDepartmentStats,
-    getPendingApprovalCount, exportBackup
+    getPendingApprovalCount, exportBackup, getRoster
   };
 })();

@@ -56,14 +56,14 @@
 <meta name="apple-mobile-web-app-title" content="PT. Digital PRG" />
 <meta name="mobile-web-app-capable" content="yes" />
 <script>(function(){try{var t=JSON.parse(localStorage.getItem("rakabu_theme"));if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
-<link rel="stylesheet" href="style.css?v=48" />
+<link rel="stylesheet" href="style.css?v=49" />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
-<link rel="stylesheet" href="style-v43.css?v=48" />
-<link rel="stylesheet" href="style-v44.css?v=48" />
-<link rel="stylesheet" href="style-v46.css?v=48" />
-<link rel="stylesheet" href="style-v48.css?v=48" />
-<script src="adapt.js?v=48"></script>
+<link rel="stylesheet" href="style-v43.css?v=49" />
+<link rel="stylesheet" href="style-v44.css?v=49" />
+<link rel="stylesheet" href="style-v46.css?v=49" />
+<link rel="stylesheet" href="style-v48.css?v=49" />
+<script src="adapt.js?v=49"></script>
 </head>
 <body class="pg-admin">
 <div id="app-loading-screen" class="dl" role="status" aria-live="polite" aria-label="Memuat halaman">
@@ -153,8 +153,8 @@
 
       <!-- ===================== DASHBOARD ===================== -->
       <section data-page="dashboard">
-        <div class="page-title flex-between">
-          <div><h2>Dasbor Admin</h2><p>Monitoring kehadiran &amp; aktivitas karyawan.</p></div>
+        <div class="page-title flex-between dash-hero">
+          <div><h2 id="dash-greeting">Dasbor Admin</h2><p id="dash-subtitle">Monitoring kehadiran &amp; aktivitas karyawan.</p></div>
           <span class="date-chip" id="dash-date">-</span>
         </div>
         <div id="calib-banner" class="card" hidden style="border-left:4px solid var(--warning-600);margin-bottom:1em">
@@ -165,35 +165,58 @@
 
         <div class="grid-stats" id="stat-cards"></div>
 
-        <div class="dash-split mt-1">
-          <section class="card">
-            <div class="card__head">
-              <h3 id="trend-title">Tren Kehadiran <span class="trend-days">7 Hari Terakhir</span></h3>
-              <div class="chip-group chip-group--tight" role="group" aria-label="Rentang tren">
-                <button type="button" class="chip is-active" data-trend="7">7 hari</button>
-                <button type="button" class="chip" data-trend="30">30 hari</button>
-              </div>
-            </div>
-            <div class="trend-chart" id="weekly-bar-chart" aria-label="Grafik tren kehadiran"></div>
-          </section>
-          <section class="card">
-            <div class="card__head"><h3>Distribusi Hari Ini</h3></div>
-            <div class="donut-wrap">
-              <svg class="donut" id="attendance-donut" width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Distribusi kehadiran hari ini"></svg>
-              <div class="legend" id="attendance-legend"></div>
-            </div>
-          </section>
-        </div>
+        <div class="dash-layout mt-1">
+          <div class="dash-main">
+            <section class="card ac-card" aria-labelledby="ac-title">
+              <div class="card__head"><h3 id="ac-title">Perlu Tindakan</h3><span class="ac-total" id="ac-total" hidden></span></div>
+              <ul class="ac-list" id="action-center"></ul>
+            </section>
 
-        <div class="grid-two mt-1">
-          <section class="card">
-            <div class="card__head"><h3>Statistik per Departemen</h3><span class="text-sm text-muted">hari ini</span></div>
-            <div id="dept-stats" class="dept-stats"></div>
-          </section>
-          <section class="card">
-            <div class="card__head"><h3>Aktivitas Terbaru</h3><button type="button" class="link-btn" data-nav="notifikasi">Lihat Semua</button></div>
-            <ul id="recent-activity-list" class="history-list activity-list"></ul>
-          </section>
+            <section class="card" aria-labelledby="watch-title">
+              <div class="card__head">
+                <h3 id="watch-title">Pantauan Hari Ini</h3>
+                <div class="chip-group chip-group--tight" role="tablist" aria-label="Daftar pantauan">
+                  <button type="button" class="chip is-active" data-watch="belum" role="tab">Belum absen <b id="watch-n-belum">0</b></button>
+                  <button type="button" class="chip" data-watch="terlambat" role="tab">Terlambat <b id="watch-n-terlambat">0</b></button>
+                  <button type="button" class="chip" data-watch="cuti" role="tab">Cuti <b id="watch-n-cuti">0</b></button>
+                </div>
+              </div>
+              <ul class="watch-list" id="watch-list"></ul>
+            </section>
+
+            <section class="card">
+              <div class="card__head">
+                <h3 id="trend-title">Tren Kehadiran <span class="trend-days">7 Hari Terakhir</span></h3>
+                <div class="chip-group chip-group--tight" role="group" aria-label="Rentang tren">
+                  <button type="button" class="chip is-active" data-trend="7">7 hari</button>
+                  <button type="button" class="chip" data-trend="30">30 hari</button>
+                </div>
+              </div>
+              <div class="trend-chart" id="weekly-bar-chart" aria-label="Grafik tren kehadiran"></div>
+            </section>
+          </div>
+
+          <aside class="dash-rail">
+            <section class="card">
+              <div class="card__head"><h3>Aksi Cepat</h3></div>
+              <div class="qa-grid" id="quick-actions"></div>
+            </section>
+            <section class="card">
+              <div class="card__head"><h3>Distribusi Hari Ini</h3></div>
+              <div class="donut-wrap">
+                <svg class="donut" id="attendance-donut" width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Distribusi kehadiran hari ini"></svg>
+                <div class="legend" id="attendance-legend"></div>
+              </div>
+            </section>
+            <section class="card">
+              <div class="card__head"><h3>Statistik per Departemen</h3><span class="text-sm text-muted">hari ini</span></div>
+              <div id="dept-stats" class="dept-stats"></div>
+            </section>
+            <section class="card">
+              <div class="card__head"><h3>Aktivitas Terbaru</h3><button type="button" class="link-btn" data-nav="notifikasi">Lihat Semua</button></div>
+              <ul id="recent-activity-list" class="history-list activity-list"></ul>
+            </section>
+          </aside>
         </div>
 
         <section class="card mt-1">
@@ -525,22 +548,22 @@
 </div>
 
 <div id="more-modal" class="modal-overlay" hidden role="dialog" aria-modal="true">
-  <div class="modal" style="max-width:340px">
+  <div class="modal more-sheet" style="max-width:420px">
     <div class="modal__head"><h2>Menu Lainnya</h2><button class="icon-btn" id="more-close-btn" aria-label="Tutup">✕</button></div>
-    <div class="stack">
-      <button class="sidebar__link" data-nav="pendaftaran"><span class="inline-icon" data-icon="plusCircle" data-icon-size="18"></span> Pendaftaran Baru</button>
-      <button class="sidebar__link" data-nav="chat"><span class="inline-icon" data-icon="chatGroup" data-icon-size="18"></span> Chat Grup <span class="nav-chat-badge" data-chat-badge hidden>0</span></button>
-      <button class="sidebar__link" data-nav="karyawan"><span class="inline-icon" data-icon="users" data-icon-size="18"></span> Data Karyawan</button>
-      <button class="sidebar__link" data-nav="shift"><span class="inline-icon" data-icon="clock" data-icon-size="18"></span> Shift Kerja</button>
-      <button class="sidebar__link" data-nav="monitoring"><span class="inline-icon" data-icon="satellite" data-icon-size="18"></span> Monitoring Lokasi</button>
-      <button class="sidebar__link" data-nav="riwayat-lokasi"><span class="inline-icon" data-icon="chart" data-icon-size="18"></span> Riwayat Lokasi</button>
-      <button class="sidebar__link" data-nav="izin-lokasi"><span class="inline-icon" data-icon="shield" data-icon-size="18"></span> Izin Luar Lokasi</button>
-      <button class="sidebar__link" data-nav="cuti"><span class="inline-icon" data-icon="umbrella" data-icon-size="18"></span> Pengajuan Cuti</button>
-      <button class="sidebar__link" data-nav="lembur"><span class="inline-icon" data-icon="clock" data-icon-size="18"></span> Pengajuan Lembur</button>
-      <button class="sidebar__link" data-nav="laporan"><span class="inline-icon" data-icon="fileText" data-icon-size="18"></span> Laporan</button>
-      <button class="sidebar__link" data-nav="pengaturan"><span class="inline-icon" data-icon="pin" data-icon-size="18"></span> Pengaturan</button>
-      <button class="sidebar__link" data-nav="notifikasi"><span class="inline-icon" data-icon="bell" data-icon-size="18"></span> Notifikasi</button>
-      <button class="sidebar__link" id="more-logout-btn"><span class="inline-icon" data-icon="logout" data-icon-size="18"></span> Keluar</button>
+    <div class="more-grid">
+      <button class="more-tile" data-nav="pendaftaran"><span class="inline-icon" data-icon="plusCircle" data-icon-size="18"></span> Pendaftaran Baru</button>
+      <button class="more-tile" data-nav="chat"><span class="inline-icon" data-icon="chatGroup" data-icon-size="18"></span> Chat Grup <span class="nav-chat-badge" data-chat-badge hidden>0</span></button>
+      <button class="more-tile" data-nav="karyawan"><span class="inline-icon" data-icon="users" data-icon-size="18"></span> Data Karyawan</button>
+      <button class="more-tile" data-nav="shift"><span class="inline-icon" data-icon="clock" data-icon-size="18"></span> Shift Kerja</button>
+      <button class="more-tile" data-nav="monitoring"><span class="inline-icon" data-icon="satellite" data-icon-size="18"></span> Monitoring Lokasi</button>
+      <button class="more-tile" data-nav="riwayat-lokasi"><span class="inline-icon" data-icon="chart" data-icon-size="18"></span> Riwayat Lokasi</button>
+      <button class="more-tile" data-nav="izin-lokasi"><span class="inline-icon" data-icon="shield" data-icon-size="18"></span> Izin Luar Lokasi</button>
+      <button class="more-tile" data-nav="cuti"><span class="inline-icon" data-icon="umbrella" data-icon-size="18"></span> Pengajuan Cuti</button>
+      <button class="more-tile" data-nav="lembur"><span class="inline-icon" data-icon="clock" data-icon-size="18"></span> Pengajuan Lembur</button>
+      <button class="more-tile" data-nav="laporan"><span class="inline-icon" data-icon="fileText" data-icon-size="18"></span> Laporan</button>
+      <button class="more-tile" data-nav="pengaturan"><span class="inline-icon" data-icon="pin" data-icon-size="18"></span> Pengaturan</button>
+      <button class="more-tile" data-nav="notifikasi"><span class="inline-icon" data-icon="bell" data-icon-size="18"></span> Notifikasi</button>
+      <button class="more-tile" id="more-logout-btn"><span class="inline-icon" data-icon="logout" data-icon-size="18"></span> Keluar</button>
     </div>
   </div>
 </div>
@@ -705,18 +728,18 @@
 
 <div id="toast-region" class="toast-region" aria-live="polite"></div>
 
-<script src="config.js?v=48"></script>
-<script src="store.js?v=48"></script>
-<script src="demo-data.js?v=48"></script>
-<script src="ui-common.js?v=48"></script>
-<script src="modal.js?v=48"></script>
-<script src="geo.js?v=48"></script>
-<script src="location-picker.js?v=48"></script>
-<script src="chat.js?v=48"></script>
-<script src="photo.js?v=48"></script>
-<script src="report-export.js?v=48"></script>
-<script src="ui-enhance.js?v=48"></script>
-<script src="admin.js?v=48"></script>
-<script src="ui-v42.js?v=48"></script>
+<script src="config.js?v=49"></script>
+<script src="store.js?v=49"></script>
+<script src="demo-data.js?v=49"></script>
+<script src="ui-common.js?v=49"></script>
+<script src="modal.js?v=49"></script>
+<script src="geo.js?v=49"></script>
+<script src="location-picker.js?v=49"></script>
+<script src="chat.js?v=49"></script>
+<script src="photo.js?v=49"></script>
+<script src="report-export.js?v=49"></script>
+<script src="ui-enhance.js?v=49"></script>
+<script src="admin.js?v=49"></script>
+<script src="ui-v42.js?v=49"></script>
 </body>
 </html>

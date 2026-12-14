@@ -47,6 +47,7 @@
       "edit-office-location-btn","setting-updated-note",
       "office-location-modal","office-location-close","office-location-form","office-use-my-location-btn","office-geo-status",
       "office-lat","office-lon","office-radius","office-outside-radius","office-maps-url","office-location-error","office-reset-default-btn",
+      "dash-greeting","dash-subtitle","action-center","ac-total","watch-list","watch-n-belum","watch-n-terlambat","watch-n-cuti","quick-actions",
       "office-map","office-layer-map","office-layer-sat","office-here-btn","office-moved","office-copy-config-btn",
       "calib-banner","calib-banner-btn","office-paste","office-paste-btn","office-paste-status","office-gps-tolerance","setting-tolerance","setting-calibration",
       "monitoring-tbody","riwayat-lokasi-tbody","riwayat-lokasi-search",
@@ -108,6 +109,7 @@
   }
 
   function bindGlobalEvents() {
+    bindHrDashboard();
     // --- v39: dashboard (tren, tabel kehadiran, pencarian global, cadangan) ---
     document.querySelectorAll("[data-trend]").forEach((chip) => chip.addEventListener("click", () => {
       document.querySelectorAll("[data-trend]").forEach((c) => c.classList.toggle("is-active", c === chip));
@@ -262,7 +264,7 @@
     const pctOf = (n) => (st.total ? Math.round((n / st.total) * 100) : 0);
     const cards = [
       { label: "Total Karyawan", value: st.total, hint: `${users.length} akun`, icon: "users", color: "info" },
-      { label: "Hadir Hari Ini", value: st.present, pct: st.total ? `(${pctOf(st.present)}%)` : "", hint: "", icon: "checkCircle", color: "success" },
+      { label: "Hadir Hari Ini", value: st.present, pct: st.total ? `(${pctOf(st.present)}%)` : "", hint: deltaHint(st), icon: "checkCircle", color: "success" },
       { label: "Terlambat", value: st.terlambat, pct: st.total ? `(${pctOf(st.terlambat)}%)` : "", hint: "", icon: "clock", color: "warning" },
       { label: "Tidak Hadir", value: st.tidakHadir, pct: st.total ? `(${pctOf(st.tidakHadir)}%)` : "", hint: "", icon: "xCircle", color: "danger" },
       { label: "Cuti / Izin", value: st.cuti, hint: "disetujui", icon: "umbrella", color: "info", extra: true },
@@ -281,12 +283,133 @@
     el.sidebarPendingBadge.hidden = pend.registrations === 0;
     el.sidebarPendingBadge.textContent = pend.registrations;
 
+    renderHrHeader(st);
+    renderActionCenter(pend);
+    renderWatch();
+    renderQuickActions(pend);
     renderAttendanceDonut(st);
     renderTrendChart();
     renderDeptStats();
     renderRecentActivity();
     populateDashFilters();
     renderDashTable();
+  }
+
+
+  /* ------------------------------------------------------------------ */
+  /* v48: DASBOR HR — Perlu Tindakan, Pantauan Hari Ini, Aksi Cepat      */
+  /* ------------------------------------------------------------------ */
+  let watchTab = "belum";
+
+  function deltaHint(st) {
+    try {
+      const rows = Store.getAttendanceTrend(2);
+      if (rows.length < 2) return "";
+      const y = rows[0].present, d = st.present - y;
+      if (rows[0].libur === rows[0].total) return "";
+      return d === 0 ? "sama dgn kemarin" : (d > 0 ? "▲ " : "▼ ") + Math.abs(d) + " vs kemarin";
+    } catch (e) { return ""; }
+  }
+
+  function renderHrHeader(st) {
+    const h = new Date().getHours();
+    const sapa = h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam";
+    const first = String((admin && admin.name) || "Admin").split(/\s+/)[0];
+    if (el.dashGreeting) el.dashGreeting.textContent = sapa + ", " + first;
+    if (el.dashSubtitle) {
+      el.dashSubtitle.textContent = st.libur === st.total && st.total > 0
+        ? "Hari ini libur kerja untuk semua karyawan."
+        : `${st.present} dari ${Math.max(0, st.total - st.libur - st.cuti)} karyawan terjadwal sudah hadir hari ini.`;
+    }
+  }
+
+  function normPhone(p) {
+    let d = String(p || "").replace(/\D/g, "");
+    if (!d) return "";
+    if (d.startsWith("0")) d = "62" + d.slice(1);
+    else if (d.startsWith("8")) d = "62" + d;
+    return d;
+  }
+
+  function renderActionCenter(pend) {
+    const roster = Store.getRoster();
+    const belum = roster.filter((r) => r.state === "belum").length;
+    const rows = [];
+    const add = (n, color, icon, title, sub, cta, go) => { if (n > 0) rows.push({ n, color, icon, title, sub, cta, go }); };
+    add(pend.outside, "danger", "shield", `${pend.outside} izin luar lokasi menunggu`, "Karyawan absen di luar radius — butuh keputusan Anda", "Tinjau", "page:izin-lokasi");
+    add(pend.leave, "warning", "umbrella", `${pend.leave} pengajuan cuti/izin`, "Setujui atau tolak agar jadwal tim jelas", "Tinjau", "page:cuti");
+    add(pend.overtime, "warning", "clock", `${pend.overtime} pengajuan lembur`, "Menunggu persetujuan", "Tinjau", "page:lembur");
+    add(pend.registrations, "info", "plusCircle", `${pend.registrations} pendaftaran akun baru`, "Aktifkan akun agar karyawan bisa absen", "Tinjau", "page:pendaftaran");
+    add(belum, "info", "users", `${belum} karyawan belum absen hari ini`, "Ingatkan lewat WhatsApp dari daftar pantauan", "Lihat", "watch:belum");
+    if (!CONFIG.OFFICE_CALIBRATED) add(1, "warning", "pin", "Titik kantor belum terkalibrasi", "Atur titik absen agar karyawan tidak salah baca lokasi", "Atur", "act:office");
+    const total = pend.total;
+    if (el.acTotal) { el.acTotal.hidden = total === 0; el.acTotal.textContent = total + " menunggu"; }
+    el.actionCenter.innerHTML = rows.length ? rows.map((r) => `
+      <li class="ac-item ac-item--${r.color}">
+        <span class="ac-item__ico">${iconSvg(r.icon, 20)}</span>
+        <span class="ac-item__txt"><b>${escapeHtml(r.title)}</b><small>${escapeHtml(r.sub)}</small></span>
+        <button type="button" class="ac-item__btn" data-goto="${r.go}">${r.cta}</button>
+      </li>`).join("") : `<li class="ac-empty"><span>✅</span><div><b>Semua beres</b><small>Tidak ada pengajuan yang menunggu. Kerja bagus!</small></div></li>`;
+  }
+
+  function renderWatch() {
+    const roster = Store.getRoster();
+    const by = { belum: [], terlambat: [], cuti: [] };
+    roster.forEach((r) => { if (by[r.state]) by[r.state].push(r); });
+    ["belum", "terlambat", "cuti"].forEach((k) => {
+      const n = document.getElementById("watch-n-" + k); if (n) n.textContent = by[k].length;
+    });
+    document.querySelectorAll("[data-watch]").forEach((c) => {
+      const on = c.dataset.watch === watchTab; c.classList.toggle("is-active", on); c.setAttribute("aria-selected", String(on));
+    });
+    const list = by[watchTab] || [];
+    const empty = { belum: "Semua karyawan terjadwal sudah absen 🎉", terlambat: "Tidak ada yang terlambat hari ini.", cuti: "Tidak ada karyawan cuti/izin hari ini." }[watchTab];
+    if (!list.length) { el.watchList.innerHTML = `<li class="watch-empty">${empty}</li>`; return; }
+    const msg = (u) => encodeURIComponent(`Halo ${u.name}, absensi hari ini belum tercatat. Mohon segera melakukan absen di portal PT. Digital PRG. Terima kasih. — HR`);
+    el.watchList.innerHTML = list.slice(0, 8).map((r) => {
+      const u = r.user, ph = normPhone(u.phone);
+      const right = watchTab === "terlambat" ? `<span class="pill pill--warning">Masuk ${escapeHtml((r.att && r.att.checkIn) || "-")}</span>`
+        : watchTab === "cuti" ? `<span class="pill pill--info">Cuti/Izin</span>`
+        : `<span class="pill pill--danger">Belum absen</span>`;
+      const wa = (watchTab === "belum" && ph) ? `<a class="watch-wa" href="https://wa.me/${ph}?text=${msg(u)}" target="_blank" rel="noopener" aria-label="Ingatkan ${escapeHtml(u.name)} lewat WhatsApp" title="Ingatkan via WhatsApp">WA</a>` : "";
+      return `<li class="watch-item">
+        <span class="watch-av" aria-hidden="true">${escapeHtml(initials(u.name))}</span>
+        <span class="watch-who"><b>${escapeHtml(u.name)}</b><small>${escapeHtml(u.department || "-")} · ${escapeHtml(u.id)}</small></span>
+        ${right}${wa}
+      </li>`;
+    }).join("") + (list.length > 8 ? `<li class="watch-more"><button type="button" class="link-btn" data-goto="page:absensi">Lihat ${list.length - 8} lainnya di Rekap Absensi →</button></li>` : "");
+  }
+
+  function renderQuickActions(pend) {
+    const items = [
+      ["clipboard", "Rekap Absensi", "page:absensi", 0],
+      ["calendarCheck", "Koreksi Absen", "act:manual", 0],
+      ["plusCircle", "Pendaftaran", "page:pendaftaran", pend.registrations],
+      ["fileText", "Laporan", "page:laporan", 0],
+      ["pin", "Titik Absen", "act:office", 0],
+      ["chatGroup", "Chat Grup", "page:chat", 0]
+    ];
+    el.quickActions.innerHTML = items.map((i) => `
+      <button type="button" class="qa-btn" data-goto="${i[2]}">
+        <span class="qa-btn__ico">${iconSvg(i[0], 20)}</span><span>${i[1]}</span>${i[3] ? `<em class="qa-btn__badge">${i[3]}</em>` : ""}
+      </button>`).join("");
+  }
+
+  /** Satu delegasi klik untuk semua tombol dinamis di dasbor (data-goto). */
+  function bindHrDashboard() {
+    const root = document.querySelector('[data-page="dashboard"]');
+    if (!root) return;
+    root.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-watch]");
+      if (chip) { watchTab = chip.dataset.watch; renderWatch(); return; }
+      const b = e.target.closest("[data-goto]");
+      if (!b) return;
+      const [kind, val] = b.dataset.goto.split(":");
+      if (kind === "page") route(val);
+      else if (kind === "watch") { watchTab = val; renderWatch(); const w = document.getElementById("watch-title"); if (w) w.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      else if (val === "office") { route("pengaturan"); setTimeout(() => el.editOfficeLocationBtn && el.editOfficeLocationBtn.click(), 120); }
+      else if (val === "manual") { route("absensi"); setTimeout(() => { const m = document.getElementById("add-manual-attendance-btn"); if (m) m.click(); }, 120); }
+    });
   }
 
   function renderAttendanceDonut(st) {

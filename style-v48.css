@@ -139,3 +139,91 @@
 .lp__sync code{font-size:.85em}
 .lp__foot{position:sticky; bottom:-1px; display:flex; gap:.8em; margin:1rem -1px -1px; padding:.8rem 0 .2rem; background:var(--surface,var(--card,#fff)); z-index:5}
 .lp{margin-bottom:.9rem}
+
+/* ==========================================================================
+   DASBOR HR v48 — profesional, padat informasi, ringan (tanpa blur/filter)
+   Selector memakai prefix yang sama dengan tema v43–v46 agar menang urutan.
+   ========================================================================== */
+html:root:not(.z) body.pg-admin .dash-hero h2{font-size:clamp(1.35rem,1.1rem + 1.2vw,1.9rem);letter-spacing:-.03em}
+html:root:not(.z) body.pg-admin .dash-hero p{margin-top:.2rem}
+
+/* --- kartu statistik: rata, bersih, mudah dipindai --- */
+html:root:not(.z) body.pg-admin .grid-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+@media (min-width:760px){html:root:not(.z) body.pg-admin .grid-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}}
+@media (min-width:1280px){html:root:not(.z) body.pg-admin .grid-stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
+html:root:not(.z) body.pg-admin .stat-card{display:flex;align-items:center;gap:.75rem;padding:.9rem 1rem;border-radius:16px;border:1px solid var(--border);background:var(--surface);box-shadow:none;transform:none}
+html:root:not(.z) body.pg-admin .stat-card::before{content:"";position:absolute;left:0;top:.9rem;bottom:.9rem;width:3px;border-radius:0 3px 3px 0;background:var(--blue,#2563EB)}
+html:root:not(.z) body.pg-admin .stat-card--success::before{background:var(--success-600)}
+html:root:not(.z) body.pg-admin .stat-card--warning::before{background:var(--warning-solid,#F59E0B)}
+html:root:not(.z) body.pg-admin .stat-card--danger::before{background:var(--danger-600)}
+html:root:not(.z) body.pg-admin .stat-card::after{display:none}
+html:root:not(.z) body.pg-admin .stat-card:hover{transform:none;box-shadow:none;border-color:var(--border-strong)}
+html:root:not(.z) body.pg-admin .stat-card__icon{width:2.5rem;height:2.5rem;flex:none;border-radius:12px;display:grid;place-items:center}
+html:root:not(.z) body.pg-admin .stat-card__icon svg{width:20px;height:20px}
+html:root:not(.z) body.pg-admin .stat-card__value{font-size:1.7rem;line-height:1.05;font-variant-numeric:tabular-nums}
+html:root:not(.z) body.pg-admin .stat-card__pct{font-size:.72rem;font-weight:700;margin-left:.3rem;color:var(--text-500)}
+html:root:not(.z) body.pg-admin .stat-card__label{font-size:.78rem;font-weight:700;color:var(--text-700)}
+html:root:not(.z) body.pg-admin .stat-card__hint{font-size:.68rem;color:var(--text-500)}
+
+/* --- tata letak: utama + rel samping (PC) --- */
+.dash-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+.dash-main,.dash-rail{display:flex;flex-direction:column;gap:1rem;min-width:0}
+@media (min-width:1100px){.dash-layout{grid-template-columns:minmax(0,1fr) 22rem;align-items:start}.dash-rail{position:sticky;top:5.2rem}}
+html:root:not(.z) body.pg-admin .dash-layout .card{margin:0;border-radius:18px;box-shadow:none;border:1px solid var(--border);transform:none}
+html:root:not(.z) body.pg-admin .dash-layout .card:hover{transform:none;box-shadow:none}
+html:root:not(.z) body.pg-admin .dash-layout .card__head h3{font-size:.98rem;letter-spacing:-.01em}
+
+/* --- Perlu Tindakan --- */
+.ac-total{padding:.2rem .6rem;border-radius:99px;background:var(--danger-100);color:var(--danger-600);font-size:.72rem;font-weight:800}
+.ac-list,.watch-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.ac-item{display:flex;align-items:center;gap:.75rem;padding:.7rem .8rem;border-radius:14px;border:1px solid var(--border);background:var(--surface-sunken)}
+.ac-item__ico{flex:none;width:2.3rem;height:2.3rem;border-radius:11px;display:grid;place-items:center}
+.ac-item--danger .ac-item__ico{background:var(--danger-100);color:var(--danger-600)}
+.ac-item--warning .ac-item__ico{background:var(--warning-100);color:var(--warning-600)}
+.ac-item--info .ac-item__ico{background:var(--info-100);color:var(--info-600)}
+.ac-item__txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.ac-item__txt b{font-size:.88rem;color:var(--text-900)}
+.ac-item__txt small{font-size:.72rem;color:var(--text-500);line-height:1.35}
+.ac-item__btn{flex:none;border:0;border-radius:10px;padding:.5rem .85rem;font:800 .78rem/1 inherit;cursor:pointer;background:var(--blue,#2563EB);color:#fff}
+.ac-item__btn:active{transform:scale(.96)}
+.ac-empty{display:flex;align-items:center;gap:.8rem;padding:.9rem;border-radius:14px;background:var(--success-100);color:var(--success-600)}
+.ac-empty span{font-size:1.4rem}.ac-empty div{display:flex;flex-direction:column}.ac-empty small{opacity:.85}
+
+/* --- Pantauan Hari Ini --- */
+.chip b{margin-left:.3rem;font-variant-numeric:tabular-nums}
+.watch-item{display:flex;align-items:center;gap:.7rem;padding:.55rem .2rem;border-bottom:1px solid var(--border)}
+.watch-item:last-child{border-bottom:0}
+.watch-av{flex:none;width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;background:var(--brand-100,rgba(37,99,235,.14));color:var(--brand-ink,var(--blue,#2563EB));font-size:.75rem;font-weight:800}
+.watch-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.watch-who b{font-size:.86rem;color:var(--text-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watch-who small{font-size:.72rem;color:var(--text-500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watch-wa{flex:none;display:grid;place-items:center;min-width:2.2rem;height:2.2rem;border-radius:10px;background:#16A34A;color:#fff;font-size:.72rem;font-weight:800;text-decoration:none}
+.watch-empty,.watch-more{padding:1rem .2rem;text-align:center;color:var(--text-500);font-size:.85rem}
+.pill--info{background:var(--info-100);color:var(--info-600)}
+
+/* --- Aksi Cepat --- */
+.qa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.qa-btn{position:relative;display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.8rem .3rem;border:1px solid var(--border);border-radius:14px;background:var(--surface-sunken);color:var(--text-700);font:700 .72rem/1.2 inherit;text-align:center;cursor:pointer}
+.qa-btn:hover{border-color:var(--blue,#2563EB);color:var(--blue,#2563EB)}
+.qa-btn:active{transform:scale(.97)}
+.qa-btn__ico{display:grid;place-items:center;width:2.3rem;height:2.3rem;border-radius:11px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.qa-btn__badge{position:absolute;right:.4rem;top:.4rem;min-width:1.1rem;height:1.1rem;padding:0 .3rem;border-radius:99px;background:var(--danger-600);color:#fff;font:800 .62rem/1.1rem inherit;font-style:normal}
+
+/* --- Menu Lainnya (HP): kisi ubin 2 kolom, bukan daftar panjang --- */
+.more-sheet .modal__head{margin-bottom:.6rem}
+.more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+html:root:not(.z) body .more-tile{display:flex;align-items:center;gap:.6rem;min-height:3.1rem;padding:.6rem .75rem;border:1px solid var(--border);border-radius:14px;background:var(--surface-sunken);color:var(--text-900);font:700 .82rem/1.2 inherit;text-align:left;cursor:pointer;position:relative}
+html:root:not(.z) body .more-tile:hover{border-color:var(--blue,#2563EB)}
+html:root:not(.z) body .more-tile .inline-icon{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:10px;background:var(--surface)}
+html:root:not(.z) body .more-tile#more-logout-btn{grid-column:1/-1;color:var(--danger-600);justify-content:center}
+@media (max-width:520px){
+  html:root:not(.z) body.pg-admin .stat-card{padding:.7rem .75rem;gap:.55rem}
+  html:root:not(.z) body.pg-admin .stat-card__icon{width:2.1rem;height:2.1rem;border-radius:10px}
+  html:root:not(.z) body.pg-admin .stat-card__icon svg{width:17px;height:17px}
+  html:root:not(.z) body.pg-admin .stat-card__value{font-size:1.45rem}
+  html:root:not(.z) body.pg-admin .stat-card__label{font-size:.72rem;line-height:1.2}
+  html:root:not(.z) body.pg-admin .stat-card__hint{font-size:.64rem;line-height:1.25}
+  .ac-item{padding:.6rem .65rem;gap:.6rem}
+  .ac-item__txt b{font-size:.84rem}
+  .ac-item__btn{padding:.5rem .7rem}
+}

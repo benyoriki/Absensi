@@ -1,6 +1,6 @@
-# PT. Digital PRG — Employee Portal & HRIS 2026 (Build v48)
+# PT. Digital PRG — Employee Portal & HRIS 2026 (Build v49)
 
-> **v48**: lihat `CHANGELOG-V48.md` (peta pemilih titik absen, loading screen baru, nama PT. Digital PRG).
+> **v49**: lihat `CHANGELOG-V49.md` (template foto baru, dasbor HR). Sebelumnya v48: `CHANGELOG-V48.md`.
 
 
 > **v42 — Final Visual Polish**: lihat `CHANGELOG-V42.md` dan `LAPORAN-PENGUJIAN-V42.md`. Satu stylesheet (`style.css`), cache `depoprg-shell-v42`.
