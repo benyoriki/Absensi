@@ -1,0 +1,85 @@
+/* ==========================================================================
+   UI-MOBILE-TABLE v36nx03 — tabel jadwal khusus HP (≤768px)
+   Tujuan: satu minggu penuh (7 hari) terlihat sekaligus tanpa geser samping.
+   - Kolom No & NIK disembunyikan di HP (tetap ada di tabel / PC).
+   - Kolom Nama ringkas (avatar di atas nama), kolom hari berbagi lebar sama rata.
+   - Header hari: SEN / 30 (diisi oleh mobile-table.js lewat atribut data-d & data-n).
+   - Warna chip P/S/M/OFF/C TIDAK diubah; hanya ukuran.
+   Dimuat paling akhir; selector memakai :not(#m) agar menang atas ui-2027.css.
+   ========================================================================== */
+
+/* header ringkas hanya dipakai di HP; di tempat lain teks asli dipakai */
+#scheduleTable th::before, #scheduleTable th::after { content: none; }
+
+@media (max-width: 768px) {
+  /* bungkus tabel: sedikit melebar ke tepi layar, tanpa scroll samping */
+  html body.cc:not(#m) .table-wrapper {
+    margin-left: -6px; margin-right: -6px;
+    border-radius: 14px; overflow-x: hidden; overflow-y: visible; max-height: none;
+  }
+
+  html body.cc:not(#m) #scheduleTable { table-layout: fixed; width: 100%; min-width: 0; }
+
+  /* No & NIK disembunyikan */
+  html body.cc:not(#m) #scheduleTable th:nth-child(-n+2),
+  html body.cc:not(#m) #scheduleTable td:nth-child(-n+2) { display: none; }
+
+  /* kolom nama */
+  html body.cc:not(#m) #scheduleTable th.nama-col-header,
+  html body.cc:not(#m) #scheduleTable td.nama-cell {
+    width: clamp(76px, 24vw, 98px); min-width: 0; max-width: none;
+    padding: 6px 2px 6px 7px; position: static; box-shadow: 1px 0 0 var(--line);
+    text-align: left;
+  }
+  html body.cc:not(#m) #scheduleTable th.nama-col-header { font-size: 11px; padding-left: 8px; }
+  html body.cc:not(#m) #scheduleTable tr:hover td.nama-cell { box-shadow: 1px 0 0 var(--line); }
+
+  html body.cc:not(#m) #scheduleTable .staff-cell { flex-direction: column; align-items: flex-start; gap: 4px; }
+  html body.cc:not(#m) #scheduleTable .staff-avatar { width: 26px; height: 26px; font-size: 9.5px; }
+  html body.cc:not(#m) #scheduleTable .staff-avatar.on-duty { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px var(--ok); }
+  html body.cc:not(#m) #scheduleTable .staff-cell > span {
+    font-size: clamp(8px, 2.4vw, 10.5px); line-height: 1.15; font-weight: 700; letter-spacing: -.005em;
+    overflow-wrap: anywhere; word-break: normal; hyphens: none;
+  }
+
+  /* kolom hari: lebar sama rata */
+  html body.cc:not(#m) #scheduleTable th:not(.nama-col-header) {
+    position: relative; min-width: 0; width: auto; padding: 8px 0 17px; font-size: 0; line-height: 1; letter-spacing: 0; text-align: center;
+  }
+  html body.cc:not(#m) #scheduleTable th[data-d]::before {
+    content: attr(data-d); display: block; font: 700 9.5px/1 var(--f-body); letter-spacing: .06em; opacity: .85;
+  }
+  html body.cc:not(#m) #scheduleTable th[data-d]::after {
+    content: attr(data-n); display: block; margin-top: 4px; font: 800 16px/1 var(--f-body); letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Sabtu / Minggu sedikit dibedakan */
+  html body.cc:not(#m) #scheduleTable th[data-wk="1"]:not(.today-col):not(.holiday-ln):not(.holiday-cb)::before { color: var(--bad, #ff8fa3); opacity: 1; }
+
+  /* penanda "hari ini": pil kecil */
+  html body.cc:not(#m) #scheduleTable .today-tag {
+    position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); display: block; width: 24px; margin: 0; padding: 1px 0; border-radius: 4px; font-size: 0; line-height: 1;
+  }
+  html body.cc:not(#m) #scheduleTable .today-tag::after { content: "INI"; font: 800 7.5px/1.3 var(--f-body); letter-spacing: .04em; }
+
+  /* sel jadwal */
+  html body.cc:not(#m) #scheduleTable td { height: 60px; padding: 4px 2px; }
+  html body.cc:not(#m) #scheduleTable td[data-shift] { min-width: 0; }
+  html body.cc:not(#m) #scheduleTable .shift-label {
+    min-width: 0; width: min(100%, 36px); height: 32px; padding: 0; border-radius: 999px; font-size: 13.5px; letter-spacing: 0;
+  }
+  html body.cc[data-year="2027"]:not(#m) #scheduleTable .shift-label { border-radius: 10px; }
+  html body.cc:not(#m) #scheduleTable td.shift-OFF .shift-label,
+  html body.cc:not(#m) #scheduleTable td.shift-C .shift-label { font-size: 9.5px; letter-spacing: .01em; }
+  html body.cc.admin-active:not(#m) #scheduleTable td[data-shift]:hover .shift-label { transform: none; }
+}
+
+/* HP kecil (≤360px): sedikit lebih rapat */
+@media (max-width: 360px) {
+  html body.cc:not(#m) #scheduleTable th.nama-col-header,
+  html body.cc:not(#m) #scheduleTable td.nama-cell { width: 78px; padding-left: 6px; }
+  html body.cc:not(#m) #scheduleTable .shift-label { height: 30px; font-size: 12.5px; width: min(100%, 32px); }
+  html body.cc:not(#m) #scheduleTable td.shift-OFF .shift-label,
+  html body.cc:not(#m) #scheduleTable td.shift-C .shift-label { font-size: 8.5px; }
+  html body.cc:not(#m) #scheduleTable th[data-d]::after { font-size: 14.5px; }
+}

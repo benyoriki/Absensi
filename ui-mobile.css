@@ -1,0 +1,160 @@
+/* ==========================================================================
+   UI-MOBILE v35 — layout khusus HP (≤768px) dan tablet (≤1179px).
+   Dirancang untuk 360 / 375 / 390 / 412 / 430 px; bukan sekadar mengecilkan PC.
+   ========================================================================== */
+
+/* ----- tablet & HP: tanpa sidebar permanen ----- */
+@media (max-width: 1179px) {
+  body.cc { padding: 14px 16px 40px; }
+  body.cc .shift-indicator { grid-template-columns: auto 1fr; }
+  body.cc .shift-timeline { grid-column: 1 / -1; padding: 4px 8px 0; }
+  body.cc .stats-dashboard { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  body.cc .stat-card { grid-column: span 2; }
+  body.cc .stat-off, body.cc .stat-total { grid-column: span 3; }
+  body.cc .crew-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.cc .away-chip { min-width: 0; }
+}
+
+/* ----- HP ----- */
+@media (max-width: 768px) {
+  body.cc { padding: 10px 12px calc(96px + env(safe-area-inset-bottom, 0px)); overflow-x: hidden; }
+  body.cc > header#header { padding: 10px 12px 12px; gap: 8px 8px; margin-bottom: 10px; border-radius: 16px; }
+  body.cc .hamburger-btn, body.cc .theme-quick { width: 42px; height: 42px; }
+  body.cc .glitch { gap: 7px; font-size: 18px; }
+  body.cc .header-badge { padding: 2px 8px; font-size: 11px; }
+  /* baris jam: jam + online berdampingan, di bawah judul */
+  body.cc #liveClock { order: 8; flex: 1 1 auto; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 12px; text-align: left; }
+  body.cc .ck-time { font-size: 19px; }
+  body.cc .ck-date { font-size: 12px; text-align: left; }
+  body.cc .online-indicator { order: 9; flex: none; padding: 8px 12px; }
+
+  body.cc .shift-indicator { grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; padding: 12px 14px; margin-top: 2px; }
+  body.cc .shift-gauge { width: 56px; height: 56px; }
+  body.cc .shift-box { font-size: 22px; }
+  body.cc .shift-countdown { font-size: 16px; }
+  body.cc .st-ticks { height: 30px; font-size: 10.5px; }
+  body.cc .st-ticks em { font-size: 10px; }
+
+  body.cc #scheduleSection { gap: 12px; }
+  body.cc .today-crew { padding: 14px 12px 14px; border-radius: 16px; }
+  body.cc .crew-title { font-size: 18px; }
+  body.cc .crew-date { padding: 6px 11px; font-size: 12px; }
+  body.cc .crew-bar { gap: 8px; margin-bottom: 12px; }
+
+  /* kartu shift: satu kolom, baris lebar → nama tidak pernah terpotong */
+  body.cc .crew-grid { grid-template-columns: 1fr; gap: 10px; }
+  body.cc .crew-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; padding: 16px 12px 12px; }
+  body.cc .crew-top { grid-template-columns: 1fr; grid-template-areas: "ic" "nm" "tm"; justify-items: start; row-gap: 3px; align-self: start; }
+  body.cc .crew-dot { width: 42px; height: 42px; margin-bottom: 4px; }
+  body.cc .crew-dot::before { inset: 10px; }
+  body.cc .crew-top b { font-size: 17px; }
+  body.cc .crew-top em { font-size: 12px; }
+  body.cc .crew-live { top: 12px; right: 12px; }
+  body.cc .crew-card ul { grid-column: 2; }
+  body.cc .crew-card li { font-size: 13.5px; padding: 5px 12px 5px 5px; }
+  body.cc .crew-note, body.cc .crew-prog { grid-column: 1 / -1; }
+  body.cc .crew-note { grid-column: 2; }
+  body.cc .crew-card::after { width: 90px; height: 90px; }
+
+  body.cc .crew-away { padding: 12px; gap: 10px; }
+  body.cc .away-list { width: 100%; }
+  body.cc .away-chip { flex: 1 1 100%; }
+
+  /* statistik: 3 + 2 kartu (tidak ada 5 kartu sempit) */
+  body.cc .stats-dashboard { gap: 8px; }
+  body.cc .stat-card { grid-template-columns: 1fr; grid-template-areas: "ic" "vl" "lb" "br"; justify-items: start; row-gap: 2px; padding: 12px 12px 10px; }
+  body.cc .stat-off, body.cc .stat-total { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ic lb" "ic vl" "br br"; column-gap: 12px; align-items: center; }
+  body.cc .stat-icon { width: 36px; height: 36px; font-size: 15px; margin-bottom: 4px; }
+  body.cc .stat-off .stat-icon, body.cc .stat-total .stat-icon { margin-bottom: 0; }
+  body.cc .stat-value { font-size: 28px; }
+  body.cc .stat-label { font-size: 12px; }
+  body.cc .stat-bar { width: 100%; }
+
+  body.cc .news-ticker { height: 40px; }
+  body.cc .live-indicator { padding: 0 12px; }
+
+  body.cc .schedule-toolbar { gap: 8px; }
+  body.cc .quick-nav-row { gap: 6px; padding: 5px; }
+  body.cc .quick-nav-btn { width: 48px; min-height: 52px; }
+  body.cc .quick-nav-label { font-size: 19px; }
+  body.cc .quick-nav-label::after { font-size: 12px; }
+
+  /* tabel: scroll horizontal sendiri, kolom nama menempel di kiri */
+  body.cc .table-wrapper { border-radius: 16px; }
+  body.cc #scheduleTable { min-width: 0; width: max-content; }
+  body.cc #scheduleTable th { padding: 11px 6px 10px; font-size: 11.5px; }
+  body.cc #scheduleTable th:first-child, body.cc #scheduleTable td:first-child { width: 34px; min-width: 34px; padding-left: 6px; padding-right: 2px; }
+  body.cc #scheduleTable td { height: 62px; padding: 6px 5px; }
+  body.cc #scheduleTable td.nik-cell { width: 66px; min-width: 66px; font-size: 11.5px; padding-left: 2px; padding-right: 6px; }
+  body.cc #scheduleTable td.nama-cell, body.cc #scheduleTable th.nama-col-header { min-width: 150px; width: 150px; max-width: 150px; padding-left: 8px; padding-right: 8px; box-shadow: 1px 0 0 var(--line), 8px 0 10px -8px rgba(0, 0, 0, .35); }
+  body.cc .staff-cell { gap: 8px; }
+  body.cc .staff-avatar { width: 30px; height: 30px; font-size: 10.5px; }
+  body.cc .staff-cell > span { font-size: 12.5px; line-height: 1.2; overflow-wrap: break-word; word-break: normal; }
+  body.cc #scheduleTable th:not(.nama-col-header):nth-child(n+4) { min-width: 82px; }
+  body.cc .shift-label { min-width: 56px; height: 36px; font-size: 13px; }
+
+  body.cc .legend-bar { gap: 7px; padding: 12px; }
+  body.cc .legend-title { flex: 1 1 100%; }
+  body.cc .kegiatan-list { grid-template-columns: 1fr; }
+  body.cc .holiday-info-box { padding: 12px 14px 12px 18px; }
+
+  /* sidebar/drawer */
+  body.cc .hamburger-menu { width: min(88vw, 320px); }
+
+  /* FAB chat disembunyikan: tombol Chat ada di navigasi bawah */
+  body.cc .chat-fab { display: none; }
+  body.cc #scrollTopBtn { right: 14px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+
+  /* navigasi bawah */
+  body.cc .mobile-bottom-nav {
+    position: fixed; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 900; height: 64px;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 5px; border-radius: 20px;
+    background: var(--surface); border: 1px solid var(--line-2); box-shadow: var(--sh-3);
+  }
+  body.cc .mobile-bottom-nav .mobile-nav-btn, body.cc .mobile-bottom-nav a, body.cc .mobile-bottom-nav button {
+    position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 2px; border: 0; border-radius: 15px;
+    background: none; color: var(--text-3); text-decoration: none; font: 600 10.5px/1.15 var(--f-body);
+  }
+  body.cc .mobile-bottom-nav i, body.cc .mobile-bottom-nav svg { font-size: 18px; width: 20px; height: 20px; }
+  body.cc .mobile-bottom-nav i { width: auto; height: auto; }
+  body.cc .mobile-bottom-nav span { max-width: 100%; text-align: center; white-space: normal; line-height: 1.1; }
+  body.cc .mobile-bottom-nav .active, body.cc .mobile-bottom-nav [aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+  body.cc .mobile-bottom-nav .nav-ext-icon { position: absolute; top: 5px; right: 8px; width: auto; height: auto; font-size: 7px; opacity: .6; }
+  body.cc .mobile-badge { position: absolute; top: 2px; right: 6px; min-width: 17px; height: 17px; padding: 0 4px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: #ef3f5f; color: #fff; border: 2px solid var(--surface); font: 700 10px/1 var(--f-body); }
+
+  /* chat layar penuh (di atas navigasi bawah) */
+  body.cc .chat-panel { inset: 0; width: auto; height: auto; border-radius: 0; border: 0; z-index: 1150; }
+  body.cc .chat-panel-header { padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+body.cc .chat-header { padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+  body.cc .chat-input-wrap { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  body.cc .chat-bubble { max-width: 82%; }
+
+  /* modal jadi bottom-sheet */
+  body.cc .modal { align-items: flex-end; padding: 0; }
+  body.cc .modal-box { width: 100%; max-height: 92vh; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); border-radius: 22px 22px 0 0; }
+  body.cc .modal-actions .btn-primary, body.cc .modal-actions .btn-ghost, body.cc .modal-actions .btn-danger { flex: 1; }
+  body.cc .toast-notif { top: 12px; right: 12px; left: 12px; max-width: none; }
+  body.cc .os-notif-popup { left: auto; right: 10px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); width: 244px; max-width: calc(100vw - 20px); }
+  body.cc .net-pill { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ----- HP sangat sempit (≤380px) ----- */
+@media (max-width: 380px) {
+  body.cc { padding-left: 10px; padding-right: 10px; }
+  body.cc .glitch { font-size: 16.5px; }
+  body.cc .crew-title { font-size: 16px; white-space: nowrap; }
+  body.cc .crew-date { padding: 5px 9px; font-size: 11.5px; }
+  body.cc .crew-card { grid-template-columns: 94px minmax(0, 1fr); column-gap: 10px; }
+  body.cc .crew-top b { font-size: 16px; }
+  body.cc .stat-value { font-size: 25px; }
+  body.cc #scheduleTable td.nama-cell, body.cc #scheduleTable th.nama-col-header { min-width: 142px; width: 142px; max-width: 142px; }
+  body.cc .mobile-bottom-nav { left: 8px; right: 8px; }
+  body.cc .mobile-bottom-nav .mobile-nav-btn, body.cc .mobile-bottom-nav a, body.cc .mobile-bottom-nav button { font-size: 10px; }
+}
+
+/* ----- tanpa animasi bagi yang meminta, dan di mode ringan ----- */
+@media (prefers-reduced-motion: reduce) {
+  body.cc *, body.cc *::before, body.cc *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+html.lite body.cc * { animation: none !important; }
+html.lite body.cc .news-track { animation: ccTicker 38s linear infinite !important; }

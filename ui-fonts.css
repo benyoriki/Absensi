@@ -1,0 +1,69 @@
+/* ==========================================================================
+   UI-FONTS — @font-face lokal + subset ikon (Font Awesome solid).
+   Diekstrak apa adanya dari app.css v34; tidak ada keputusan desain di file ini.
+   ========================================================================== */
+@font-face{font-family:FAS;font-style:normal;font-weight:900;font-display:block;src:url(fonts/fa-solid.woff2)format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2)format("woff2")}
+@font-face{font-family:Space Grotesk;font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/space-grotesk-latin-wght-normal.woff2)format("woff2")}
+@font-face{font-family:JetBrains Mono;font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/jetbrains-mono-latin-wght-normal.woff2)format("woff2")}
+@font-face{font-family:Big Shoulders Display;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/big-shoulders-display-latin-700-normal.woff2)format("woff2")}
+@font-face{font-family:Big Shoulders Display;font-style:normal;font-weight:800;font-display:swap;src:url(fonts/big-shoulders-display-latin-800-normal.woff2)format("woff2")}
+.fa,.fas,.fab{font-variant:normal;text-rendering:auto;-webkit-font-smoothing:antialiased;font-style:normal;line-height:1;display:inline-block}
+.fa,.fas{font-family:FAS;font-weight:900}
+.fab{font-family:FAB;font-weight:400}
+.fa-fw{text-align:center;width:1.25em}
+.fa-spin{animation:1s linear infinite fa-spin}
+.fa-arrow-up-right-from-square:before{content:""}
+.fa-bell:before{content:""}
+.fa-bell-slash:before{content:""}
+.fa-briefcase-medical:before{content:""}
+.fa-broom:before{content:""}
+.fa-calendar-alt:before{content:""}
+.fa-calendar-day:before{content:""}
+.fa-calendar-week:before{content:""}
+.fa-check:before{content:""}
+.fa-check-circle:before{content:""}
+.fa-check-double:before{content:""}
+.fa-chevron-down:before{content:""}
+.fa-chevron-up:before{content:""}
+.fa-clipboard-check:before{content:""}
+.fa-clipboard-list:before{content:""}
+.fa-cloud-sun:before{content:""}
+.fa-cog:before{content:""}
+.fa-coins:before{content:""}
+.fa-comments:before{content:""}
+.fa-copy:before{content:""}
+.fa-edit:before{content:""}
+.fa-exclamation-triangle:before{content:""}
+.fa-file-alt:before{content:""}
+.fa-file-excel:before{content:""}
+.fa-fingerprint:before{content:""}
+.fa-history:before{content:""}
+.fa-home:before{content:""}
+.fa-info-circle:before{content:""}
+.fa-lock:before{content:""}
+.fa-lock-open:before{content:""}
+.fa-moon:before{content:""}
+.fa-paper-plane:before{content:""}
+.fa-pen:before{content:""}
+.fa-piggy-bank:before{content:""}
+.fa-print:before{content:""}
+.fa-random:before{content:""}
+.fa-reply:before{content:""}
+.fa-rocket:before{content:""}
+.fa-save:before{content:""}
+.fa-search:before{content:""}
+.fa-shield-halved:before{content:""}
+.fa-sign-out-alt:before{content:""}
+.fa-sliders-h:before{content:""}
+.fa-smile:before{content:""}
+.fa-spinner:before{content:""}
+.fa-sun:before{content:""}
+.fa-times:before{content:""}
+.fa-times-circle:before{content:""}
+.fa-tint:before{content:""}
+.fa-trash:before{content:""}
+.fa-umbrella-beach:before{content:""}
+.fa-undo:before{content:""}
+.fa-users:before{content:""}
+@keyframes fa-spin{to{transform:rotate(360deg)}}

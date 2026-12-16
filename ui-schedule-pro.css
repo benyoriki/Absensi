@@ -1,0 +1,120 @@
+/* ==========================================================================
+   UI-SCHEDULE-PRO v36nx04 — tabel jadwal HP lebih rapi + kotak libur tepat di bawah tabel
+   (HP & PC). Dimuat paling akhir. Warna chip P/S/M/OFF/C TIDAK diubah.
+   ========================================================================== */
+
+/* ---------- A. URUTAN: tabel → hari libur → statistik → keterangan → progres ---------- */
+html body.cc:not(#m) #scheduleSection > .table-wrapper { order: 4; }
+html body.cc:not(#m) #scheduleSection > .holiday-info-box { order: 5; }
+html body.cc:not(#m) #scheduleSection > #statsDashboard { order: 6; }
+html body.cc:not(#m) #scheduleSection > .legend-bar { order: 7; }
+html body.cc:not(#m) #scheduleSection > .week-progress-wrap { order: 8; }
+html body.cc[data-year="2027"]:not(#m) #scheduleSection > .table-wrapper { order: 5; }
+html body.cc[data-year="2027"]:not(#m) #scheduleSection > .holiday-info-box { order: 6; }
+html body.cc[data-year="2027"]:not(#m) #scheduleSection > #statsDashboard { order: 7; }
+html body.cc[data-year="2027"]:not(#m) #scheduleSection > .legend-bar { order: 8; }
+html body.cc[data-year="2027"]:not(#m) #scheduleSection > .week-progress-wrap { order: 9; }
+
+/* PC 2027 (grid): kotak libur & keterangan masing-masing selebar penuh, tidak berdampingan lagi */
+@media (min-width: 1180px) {
+  html body.cc[data-year="2027"]:not(#m) #scheduleSection > .holiday-info-box,
+  html body.cc[data-year="2027"]:not(#m) #scheduleSection > .holiday-info-box + .legend-bar { grid-column: 1 / -1; }
+}
+
+/* ---------- B. KOTAK HARI LIBUR (kartu) ---------- */
+html body.cc:not(#m) .holiday-info-box { padding: 14px 16px 14px 20px; }
+html body.cc:not(#m) .holiday-info-box > strong {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 10px;
+  font: 800 11.5px/1.2 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2);
+}
+html body.cc:not(#m) .holiday-info-box > strong i { margin: 0; color: var(--off); font-size: 13px; }
+html body.cc:not(#m) .holiday-info-box::before { width: 4px; }
+
+html body.cc:not(#m) .holiday-item { --hc: #ff8fa3; --hc-bg: rgba(255, 61, 102, .13); --hc-line: rgba(255, 61, 102, .32); --hc-solid: rgba(255, 61, 102, .22); }
+html body.cc:not(#m) .holiday-item.cb { --hc: #ffd27a; --hc-bg: rgba(245, 196, 58, .11); --hc-line: rgba(245, 196, 58, .32); --hc-solid: rgba(245, 196, 58, .20); }
+html body.cc.formal-theme:not(#m) .holiday-item { --hc: #b4233d; --hc-bg: #fdecef; --hc-line: #f3b7c2; --hc-solid: #fbd5dc; }
+html body.cc.formal-theme:not(#m) .holiday-item.cb { --hc: #92600a; --hc-bg: #fff3dc; --hc-line: #f0d58c; --hc-solid: #fbe4ad; }
+
+html body.cc:not(#m) .holiday-item[data-fmt] {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 12px 8px 8px;
+  background: var(--hc-bg); border: 1px solid var(--hc-line); border-radius: 14px; color: var(--text);
+}
+html body.cc:not(#m) .holiday-item[data-fmt]:last-child { margin-bottom: 0; }
+html body.cc:not(#m) .hi-date {
+  flex: none; width: 50px; padding: 6px 0 5px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border-radius: 10px; background: var(--hc-solid); color: var(--hc); text-align: center; text-decoration: none;
+}
+html body.cc:not(#m) .hi-date b { font: 800 19px/1 var(--f-body); font-variant-numeric: tabular-nums; }
+html body.cc:not(#m) .hi-date i { font: 800 9.5px/1 var(--f-body); letter-spacing: .1em; font-style: normal; }
+html body.cc:not(#m) .hi-date u { font: 600 9px/1 var(--f-body); letter-spacing: .04em; text-decoration: none; opacity: .8; }
+html body.cc:not(#m) .hi-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html body.cc:not(#m) .hi-body em { font: 800 10px/1.2 var(--f-body); letter-spacing: .1em; text-transform: uppercase; font-style: normal; color: var(--hc); }
+html body.cc:not(#m) .hi-body > span { font: 600 13.5px/1.3 var(--f-body); color: var(--text); overflow-wrap: anywhere; }
+
+/* PC: kartu libur tersusun 2 kolom bila ada lebih dari satu */
+@media (min-width: 769px) {
+  html body.cc:not(#m) .holiday-info-box { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px 12px; align-items: stretch; }
+  html body.cc:not(#m) .holiday-info-box > strong { grid-column: 1 / -1; margin-bottom: 2px; }
+  html body.cc:not(#m) .holiday-item[data-fmt] { margin: 0; }
+}
+
+/* ---------- C. TABEL HP (≤768px) ---------- */
+@media (max-width: 768px) {
+  /* kotak libur selebar tabel */
+  html body.cc:not(#m) #scheduleSection > .holiday-info-box { margin-left: -6px; margin-right: -6px; border-radius: 16px; }
+
+  /* kartu tabel */
+  html body.cc:not(#m) .table-wrapper {
+    border-radius: 18px; border: 1px solid var(--line-2); box-shadow: 0 10px 28px -16px rgba(2, 6, 23, .55), 0 1px 0 rgba(255, 255, 255, .04) inset;
+  }
+
+  /* header: lebih ringan, angka tanggal besar, garis aksen halus di bawahnya */
+  html body.cc:not(#m) #scheduleTable th { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border-bottom: 1px solid var(--line-2); padding: 10px 0 17px; }
+  html body.cc:not(#m) #scheduleTable th.nama-col-header { font: 800 10.5px/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); vertical-align: middle; padding-bottom: 10px; }
+  html body.cc:not(#m) #scheduleTable th[data-d]::before { font-size: 9px; letter-spacing: .1em; color: var(--text-3); opacity: 1; }
+  html body.cc:not(#m) #scheduleTable th[data-d]::after { margin-top: 5px; font-size: 18px; font-weight: 800; color: var(--text); }
+  html body.cc:not(#m) #scheduleTable th[data-wk="1"]:not(.today-col):not(.holiday-ln):not(.holiday-cb)::before { color: var(--off); }
+  html body.cc:not(#m) #scheduleTable th.holiday-ln[data-d]::before, html body.cc:not(#m) #scheduleTable th.holiday-cb[data-d]::before { color: inherit; opacity: .9; }
+  html body.cc:not(#m) #scheduleTable th.holiday-ln[data-d]::after, html body.cc:not(#m) #scheduleTable th.holiday-cb[data-d]::after { color: inherit; }
+  /* hari ini */
+  html body.cc:not(#m) #scheduleTable th.today-col { background: linear-gradient(180deg, var(--accent-hi, var(--accent)), var(--accent)); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .55); border-radius: 0; }
+  html body.cc:not(#m) #scheduleTable th.today-col[data-d]::before, html body.cc:not(#m) #scheduleTable th.today-col[data-d]::after { color: var(--accent-ink, #fff); }
+  html body.cc:not(#m) #scheduleTable td.today-col { background: var(--accent-soft); box-shadow: inset 1px 0 0 var(--accent-line), inset -1px 0 0 var(--accent-line); }
+
+  /* tanda kolom libur / cuti / akhir pekan pada isi tabel */
+  html body.cc:not(#m) #scheduleTable td.col-ln { background-image: linear-gradient(180deg, rgba(255, 61, 102, .10), rgba(255, 61, 102, .05)); }
+  html body.cc:not(#m) #scheduleTable td.col-cb { background-image: linear-gradient(180deg, rgba(245, 196, 58, .11), rgba(245, 196, 58, .05)); }
+  html body.cc:not(#m) #scheduleTable td.col-wk { background-image: linear-gradient(180deg, rgba(148, 163, 184, .07), rgba(148, 163, 184, .03)); }
+
+  /* nama: tanpa avatar (menghemat lebar & tinggi); titik hijau = sedang bertugas */
+  html body.cc:not(#m) #scheduleTable th.nama-col-header, html body.cc:not(#m) #scheduleTable td.nama-cell { width: clamp(78px, 26vw, 104px); padding: 6px 2px 6px 10px; }
+  html body.cc:not(#m) #scheduleTable .staff-avatar { display: none; }
+  html body.cc:not(#m) #scheduleTable .staff-cell { display: block; }
+  html body.cc:not(#m) #scheduleTable .staff-cell > span {
+    display: block; font-size: clamp(8.5px, 2.55vw, 11px); line-height: 1.2; font-weight: 700; letter-spacing: 0; color: var(--text);
+    overflow-wrap: break-word; word-break: normal;
+  }
+  html body.cc:not(#m) #scheduleTable .staff-avatar.on-duty + span::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; vertical-align: 1px;
+    background: var(--ok); box-shadow: 0 0 0 2.5px var(--ok-soft, rgba(52, 211, 153, .22));
+  }
+  html body.cc:not(#m) #scheduleTable td.nama-cell { box-shadow: 1px 0 0 var(--line), 6px 0 10px -8px rgba(0, 0, 0, .35); }
+
+  /* baris lebih ramping & chip rounded-square datar (warna tetap) */
+  html body.cc:not(#m) #scheduleTable td { height: 56px; padding: 3px 2px; border-bottom: 1px solid var(--line); }
+  html body.cc:not(#m) #scheduleTable .shift-label {
+    width: min(100%, 36px); height: 34px; border-radius: 11px; font-size: 14px; font-weight: 800;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .16), 0 3px 8px -4px rgba(0, 0, 0, .45);
+  }
+  html body.cc:not(#m) #scheduleTable td.shift-OFF .shift-label, html body.cc:not(#m) #scheduleTable td.shift-C .shift-label {
+    width: min(100%, 36px); font-size: 9.5px; font-weight: 800; letter-spacing: .02em; box-shadow: none; opacity: .92;
+  }
+  html body.cc[data-year="2027"]:not(#m) #scheduleTable .shift-label { border-radius: 11px; }
+}
+
+@media (max-width: 360px) {
+  html body.cc:not(#m) #scheduleTable th.nama-col-header, html body.cc:not(#m) #scheduleTable td.nama-cell { width: 26vw; padding-left: 8px; }
+  html body.cc:not(#m) #scheduleTable .shift-label { width: min(100%, 31px); height: 30px; font-size: 13px; }
+  html body.cc:not(#m) #scheduleTable td.shift-OFF .shift-label, html body.cc:not(#m) #scheduleTable td.shift-C .shift-label { width: min(100%, 31px); font-size: 8.5px; }
+  html body.cc:not(#m) .hi-date { width: 44px; }
+}

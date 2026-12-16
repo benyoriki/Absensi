@@ -1,0 +1,79 @@
+/* ==========================================================================
+   UI-PC v35cc05 — penyempurnaan tampilan PC (layar >= 1180px).
+   Hanya CSS statis (gradient, box-shadow, transition pendek). Tanpa blur,
+   tanpa animasi berulang -> ringan untuk Chrome 109 / Windows 7.
+   WARNA BADGE JADWAL TIDAK DISENTUH (tetap di ui-dashboard.css).
+   Dimuat terakhir setelah ui-mobile.css; tidak berlaku di HP/tablet.
+   ========================================================================== */
+@media (min-width: 1180px) {
+
+  /* ---- 1. Latar & kedalaman ---- */
+  body.cc {
+    background:
+      radial-gradient(900px 360px at 82% -60px, var(--glow-a) 0, transparent 70%),
+      radial-gradient(700px 320px at 12% -80px, var(--glow-b) 0, transparent 70%),
+      linear-gradient(180deg, var(--bg-top) 0, var(--bg) 380px) var(--bg);
+    background-repeat: no-repeat;
+  }
+  html.lite body.cc { background: var(--bg); }
+  body.cc { --glow-a: rgba(111, 141, 255, .16); --glow-b: rgba(139, 124, 255, .10);
+            --sh-card: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 18px rgba(2, 6, 20, .32), 0 18px 40px -18px rgba(2, 6, 20, .5); }
+  body.cc.formal-theme { --glow-a: rgba(47, 93, 240, .10); --glow-b: rgba(109, 74, 237, .07);
+            --sh-card: 0 1px 2px rgba(22, 36, 84, .05), 0 6px 16px rgba(22, 36, 84, .07), 0 22px 44px -22px rgba(22, 36, 84, .22); }
+
+  body.cc #scheduleSection { gap: 14px; }
+  body.cc > header#header,
+  body.cc .today-crew, body.cc .table-wrapper, body.cc .kegiatan-section,
+  body.cc .holiday-info-box, body.cc .legend-bar, body.cc .week-progress-wrap { box-shadow: var(--sh-card); }
+
+  /* garis aksen tipis di puncak header */
+  body.cc > header#header { position: relative; }
+  body.cc > header#header::before {
+    content: ""; position: absolute; left: 22px; right: 22px; top: 0; height: 3px; z-index: 1;
+    border-radius: 0 0 4px 4px; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
+  }
+
+  /* angka rapi: jam, statistik, tanggal */
+  body.cc .stat-value, body.cc #clock, body.cc .clock-time, body.cc #scheduleTable td.nik-cell { font-variant-numeric: tabular-nums; }
+
+  /* ---- 2. Petugas hari ini: lebih ringkas supaya tabel naik ---- */
+  body.cc .today-crew { padding: 14px 18px 16px; }
+  body.cc .crew-bar { margin-bottom: 12px; }
+  body.cc .crew-card { gap: 10px; padding: 14px 14px 12px; }
+  body.cc .crew-card li { padding: 3px 12px 3px 3px; }
+  body.cc .crew-card li::before { width: 28px; height: 28px; }
+  body.cc .crew-card.active { box-shadow: 0 0 0 1px var(--cc), 0 10px 26px -8px var(--cc); }
+  body.cc .crew-top b { font-size: 17px; }
+
+  /* ---- 3. Navigasi minggu: satu baris, rapi, chip kembali sejajar ---- */
+  body.cc .schedule-toolbar { flex-wrap: nowrap; gap: 12px; align-items: stretch; }
+  body.cc .quick-nav-row { flex: 1 1 auto; min-width: 0; gap: 8px; padding: 6px; box-shadow: var(--sh-card); }
+  body.cc .quick-nav-btn { width: 50px; min-height: 50px; }
+  body.cc .quick-nav-label { font-size: 21px; background: linear-gradient(180deg, var(--accent-soft), transparent 140%); }
+  body.cc .quick-nav-label::after { margin-top: 4px; font-size: 12.5px; }
+  body.cc .back-chip {
+    flex: none; height: auto; padding: 0 18px; border-radius: var(--r-lg); font-size: 13px; white-space: nowrap;
+    box-shadow: 0 8px 20px -8px var(--accent); transition: transform .12s, box-shadow .15s;
+  }
+  body.cc .back-chip:hover { box-shadow: 0 10px 24px -6px var(--accent); }
+  body.cc .back-chip:active { transform: scale(.97); }
+
+  /* ---- 4. Tabel jadwal ---- */
+  body.cc #scheduleTable th { padding: 14px 8px 12px; font-size: 12.5px; letter-spacing: .01em;
+    background: linear-gradient(180deg, var(--surface) 0, var(--surface-2) 100%); }
+  body.cc #scheduleTable th.today-col { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: inset 0 3px 0 var(--accent-2); }
+  body.cc #scheduleTable td.today-col { box-shadow: inset 1px 0 0 var(--accent-line), inset -1px 0 0 var(--accent-line); }
+  body.cc #scheduleTable td { height: 58px; transition: background-color .12s; }
+  body.cc #scheduleTable tr:hover td.nama-cell { box-shadow: inset 4px 0 0 var(--accent); }
+  body.cc #scheduleTable td.nama-cell { box-shadow: 8px 0 12px -10px rgba(0, 0, 0, .25); }
+  body.cc #scheduleTable tr:hover td.nama-cell { box-shadow: inset 4px 0 0 var(--accent), 8px 0 12px -10px rgba(0, 0, 0, .25); }
+
+  /* ---- 5. Statistik, keterangan, progres ---- */
+  body.cc .stat-card { box-shadow: var(--sh-card); transition: transform .15s, box-shadow .15s; }
+  body.cc .stat-card:hover { transform: translateY(-2px); }
+
+  /* ---- 6. Fokus keyboard yang jelas ---- */
+  body.cc button:focus-visible, body.cc select:focus-visible, body.cc a:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+}
