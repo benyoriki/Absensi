@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PT. DIGITAL PRG — ABSEN FOTO v53 "Neural Lens 3" (kamera + Mode Cantik + stempel jam/lokasi)
+   PT. DIGITAL PRG — ABSEN FOTO v54 "Neural Lens 4" (kamera + Mode Cantik + stempel jam/lokasi)
    ==========================================================================
    Dipakai saat Absen Masuk & Absen Pulang. Alur:
    1. Kamera dibuka langsung (getUserMedia) — TIDAK bisa memilih foto dari
@@ -624,10 +624,11 @@ const AttendancePhoto = (function () {
   const ICO_TIMER = svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5"/><path d="M9.5 2.5h5"/>');
   const ICO_BOLT = svg('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>', 12);
   const ICO_EYEOFF = svg('<path d="M3 3l18 18"/><path d="M10.6 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2.1-2.7 3.3M6.6 7.6C4.3 9 2.9 11 2.5 12c1 1.8 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9"/><path d="M9.9 10A3 3 0 0 0 14 14"/>', 30);
+  const ICO_AUTO = svg('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="11" r="3"/><path d="M7.5 17c.8-2 2.4-3 4.5-3s3.7 1 4.5 3"/>');
   const ICO_SPARK = svg('<path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/><path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5z"/>', 20);
 
   /**
-   * Pengambil foto absen v53 "Neural Lens 3":
+   * Pengambil foto absen v54 "Neural Lens 4":
    *  - kamera full-bleed 9:16, kontrol melayang di atas kamera
    *  - preview WebGL (fps kamera) + stempel sebagai lapisan terpisah (1×/detik), fallback kanvas 2D
    *  - pelacak wajah ringan (FaceDetector bila ada) → bingkai & filter mengikuti wajah
@@ -652,15 +653,14 @@ const AttendancePhoto = (function () {
       ready: false, shot: null, lum: null, timer: 0, counting: null, torch: false,
       beauty: loadBeautyPrefs(), beautyBroken: false, cost: 0, lastDraw: 0,
       face: null, faceSrc: "", faceAt: 0, faceMiss: 0, detecting: false, detectAt: 0, detector: null,
-      ev: 0, trkAt: 0, qAt: 0, lastT: -1, dirty: true, stampAt: 0, stampDirty: true, gl: null
+      auto: false, aligned: false, alignSteps: 0, guide: "", ev: 0, trkAt: 0, qAt: 0, lastT: -1, dirty: true, stampAt: 0, stampDirty: true, gl: null
     };
     const acc = Math.round(meta.accuracy || 0);
     const accCls = acc <= 10 ? "ok" : acc <= 25 ? "warn" : "bad";
     const isIn = type === "check-in";
     const useLabel = isIn ? "Gunakan &amp; Absen Masuk" : "Gunakan &amp; Absen Pulang";
     const who = escapeHtmlLocal((user && (user.name || user.fullName)) || "Karyawan");
-    const presetsHtml = PRESETS.map((p) =>
-      `<button type="button" class="lx-preset" data-preset="${p.id}" role="radio" aria-checked="false" aria-label="${p.label}" title="${p.label}"><span class="lx-sw lx-sw--${p.id}"></span></button>`).join("");
+    const presetsHtml = ["off"].concat(PRESETS.map((p) => p.id)).map((id) => { const p = PRESETS.find((x) => x.id === id) || { id: "off", label: "Tanpa filter" }; return `<button type="button" class="lx-preset" data-preset="${p.id}" role="radio" aria-checked="false" aria-label="${p.label}" title="${p.label}"><span class="lx-sw lx-sw--${p.id}"></span></button>`; }).join("");
 
     container.innerHTML = `
       <div class="lx" data-type="${isIn ? "in" : "out"}" style="--ar:${ar.toFixed(4)}">
@@ -693,14 +693,15 @@ const AttendancePhoto = (function () {
           </header>
 
           <nav class="lx-rail" aria-label="Alat kamera">
+            <button type="button" class="lx-ib" data-act="beauty" aria-pressed="${state.beauty.on}" aria-expanded="false" aria-label="Mode Cantik"><span>${ICO_SPARK}</span><em>Cantik</em></button>
             <button type="button" class="lx-ib" data-act="flip" aria-label="Ganti kamera"><span>${ICO_FLIP}</span><em>Putar</em></button>
+            <button type="button" class="lx-ib" data-act="auto" aria-pressed="false" aria-label="Foto otomatis saat wajah pas"><span>${ICO_AUTO}</span><em>Auto</em></button>
             <button type="button" class="lx-ib" data-act="timer" aria-pressed="false" aria-label="Timer 3 detik"><span>${ICO_TIMER}</span><em>Timer <b>Off</b></em></button>
             <button type="button" class="lx-ib" data-act="torch" hidden aria-pressed="false" aria-label="Lampu senter"><span>${ICO_BOLT}</span><em>Lampu</em></button>
           </nav>
 
-          <section class="lx-bty" data-on="${state.beauty.on}" data-adj="false" aria-label="Mode Cantik">
+          <section class="lx-bty" data-on="${state.beauty.on}" data-open="false" aria-label="Pilihan Mode Cantik">
             <div class="lx-bty__row">
-              <button type="button" class="lx-bty__t" data-act="beauty" aria-pressed="${state.beauty.on}" aria-label="Mode Cantik">${ICO_SPARK}<em>Cantik</em></button>
               <div class="lx-presets" role="radiogroup" aria-label="Gaya filter">${presetsHtml}</div>
             </div>
             <label class="lx-level"><span data-lv>Natural</span><input type="range" min="0" max="100" step="1" value="${state.beauty.level}" aria-label="Intensitas Mode Cantik" /><output>${state.beauty.level}%</output></label>
@@ -734,7 +735,7 @@ const AttendancePhoto = (function () {
     const liveBox = $('[data-step="live"]'), reviewActions = $('[data-step="review"]');
     const shootBtn = $('[data-act="shoot"]'), useBtn = $('[data-act="use"]'), torchBtn = $('[data-act="torch"]');
     const tipEl = $("#att-tip"), tipTxt = tipEl.querySelector("span"), lightChip = $('[data-chip="light"]');
-    const btyBox = $(".lx-bty"), btySwitch = $('[data-act="beauty"]'), levelInput = $(".lx-level input"), levelOut = $(".lx-level output");
+    const btyBox = $(".lx-bty"), btySwitch = $('[data-act="beauty"]'), autoBtn = $('[data-act="auto"]'), levelInput = $(".lx-level input"), levelOut = $(".lx-level output");
     const lvTag = $("[data-lv]");
     const sctx = stampCv.getContext("2d");
     function setMsg(txt, err) { msg.hidden = false; msg.textContent = txt; if (err) msg.dataset.err = "1"; else delete msg.dataset.err; }
@@ -775,7 +776,7 @@ const AttendancePhoto = (function () {
       btyBox.dataset.on = String(b.on);
       btySwitch.setAttribute("aria-pressed", String(b.on));
       container.querySelectorAll(".lx-preset").forEach((el) => {
-        const on = el.dataset.preset === b.preset;
+        const on = b.on ? el.dataset.preset === b.preset : el.dataset.preset === "off";
         el.classList.toggle("is-on", on); el.setAttribute("aria-checked", String(on));
       });
       levelOut.textContent = b.level + "%"; levelInput.value = b.level;
@@ -784,10 +785,11 @@ const AttendancePhoto = (function () {
       state.dirty = true;
     }
     refreshBeautyUi();
-    // Slider intensitas muncul sebentar setelah memilih gaya / menggeser, lalu menyingkir agar wajah tidak tertutup.
-    function openAdjust() {
-      btyBox.dataset.adj = "true"; clearTimeout(state.adjT);
-      state.adjT = setTimeout(() => { btyBox.dataset.adj = "false"; }, 3500);
+    // Menu Cantik tersembunyi; tombol "Cantik" di rail membukanya. Setelah memilih gaya, menu menutup sendiri.
+    function openMenu(open) {
+      btyBox.dataset.open = String(open); btySwitch.setAttribute("aria-expanded", String(open)); btySwitch.dataset.open = String(open);
+      clearTimeout(state.menuT);
+      if (open) state.menuT = setTimeout(() => openMenu(false), 6000);   // tutup otomatis bila dibiarkan
     }
 
     function stampData(now) {
@@ -865,6 +867,28 @@ const AttendancePhoto = (function () {
       if (stage.dataset.face !== v) { stage.dataset.face = v; updateQuality(); }
     }
 
+    /** Panduan posisi: wajah harus cukup besar, di tengah, tidak terlalu dekat. */
+    function updateGuide() {
+      const f = faceFor();
+      let aligned = false, guide = "";
+      if (f) {
+        const dx = Math.abs(f.cx - 0.5);
+        if (f.w < 0.30) guide = "Dekatkan wajah sedikit";
+        else if (f.w > 0.64) guide = "Jauhkan wajah sedikit";
+        else if (dx > 0.14 || f.cy < 0.2 || f.cy > 0.56) guide = "Posisikan wajah di tengah bingkai";
+        else aligned = true;
+      }
+      if (aligned && !state.aligned) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* abaikan */ } }
+      state.guide = guide;
+      if (aligned !== state.aligned) { state.aligned = aligned; stage.dataset.align = aligned ? "1" : "0"; updateQuality(); }
+      else if (!aligned) { stage.dataset.align = "0"; }
+    }
+    /** Mode Auto: jepret sendiri (hitung mundur 2 dtk) setelah posisi pas stabil ±1 detik; batal bila wajah bergeser. */
+    function autoCheck() {
+      if (!state.auto || state.counting || !state.ready || state.addressPending || state.quality === "bad" || !state.aligned) { state.alignSteps = 0; return; }
+      if (++state.alignSteps >= 5) { state.alignSteps = 0; beginCount(2, true); }
+    }
+
     /** ±5×/detik: lacak wajah, ukur cahaya, atur auto-exposure. */
     function trackStep(ts) {
       if (ts - state.trkAt < 200 || !state.ready || video.readyState < 2 || !video.videoWidth) return;
@@ -874,6 +898,7 @@ const AttendancePhoto = (function () {
       const apiFresh = state.faceSrc === "api" && performance.now() - state.faceAt < 1200;
       if (r.face && !apiFresh) setFace(r.face, "skin");
       else if (!r.face && !apiFresh && ++state.faceMiss >= 4) { state.face = null; applyFaceUi(false); }
+      updateGuide(); autoCheck();
       const ref = r.lumFace != null ? r.lumFace : r.lum;
       const ev = ref < 20 ? 0 : Math.max(0, Math.min(0.65, Math.log2(112 / Math.max(25, ref))));   // jangan perkuat noise saat nyaris gelap
       state.ev += (ev - state.ev) * 0.15; state.dirty = true;
@@ -891,7 +916,11 @@ const AttendancePhoto = (function () {
       else if (L != null && L > 215) { q = "warn"; tip = "Terlalu silau — jangan menghadap cahaya langsung"; lt = "Terlalu terang"; lc = "warn"; }
       else if (state.addressPending) { q = "warn"; tip = "Mencari alamat…"; }
       else if (fs === "none") { q = "warn"; tip = "Arahkan wajah ke dalam bingkai"; }
-      else if (fs === "found") { tip = state.faceSrc === "api" ? "Wajah terkunci — tahan posisi, lalu ketuk tombol" : "Posisi wajah terlacak — ketuk tombol"; }
+      else if (fs === "found") {
+        if (state.guide) { q = "warn"; tip = state.guide; }
+        else tip = state.auto ? "Posisi pas — tahan, foto otomatis…" : "Posisi pas — ketuk tombol";
+      }
+      else if (state.auto) { tip = "Foto otomatis aktif — hadapkan wajah ke kamera"; }
       stage.dataset.q = q; state.quality = q;
       tipTxt.textContent = tip; tipEl.dataset.q = q;
       lightChip.innerHTML = CHIP_SUN + " " + lt; lightChip.className = "lx-chip" + (lc ? " lx-chip--" + lc : "");
@@ -929,7 +958,7 @@ const AttendancePhoto = (function () {
     }
 
     async function startStream() {
-      state.ready = false; state.lum = null; state.quality = "wait"; state.face = null; state.faceSrc = ""; state.ev = 0; state.lastT = -1;
+      state.ready = false; state.lum = null; state.quality = "wait"; state.face = null; state.faceSrc = ""; state.aligned = false; state.guide = ""; state.alignSteps = 0; state.ev = 0; state.lastT = -1;
       applyFaceUi(false); updateQuality();
       setMsg("Menyiapkan kamera…");
       torchBtn.hidden = true; state.torch = false; torchBtn.setAttribute("aria-pressed", "false");
@@ -1011,33 +1040,38 @@ const AttendancePhoto = (function () {
       showReview(url);
     }
 
-    function startShoot() {
-      if (state.counting) { cancelCount(); refreshShootBtn(); return; }   // ketuk lagi = batal
-      if (!state.timer) { shootNow(); return; }
-      let n = state.timer;
+    function beginCount(n, auto) {
       countEl.hidden = false; countEl.textContent = n;
       shootBtn.style.setProperty("--dur", n + "s");
       shootBtn.classList.remove("is-counting"); void shootBtn.offsetWidth; shootBtn.classList.add("is-counting");
       state.counting = setInterval(() => {
+        if (auto && !state.aligned) { cancelCount(); refreshShootBtn(); return; }   // wajah bergeser → batal
         n--;
         if (n <= 0) { shootNow(); return; }
         countEl.textContent = n;
         countEl.classList.remove("tick"); void countEl.offsetWidth; countEl.classList.add("tick");
       }, 1000);
     }
+    function startShoot() {
+      if (state.counting) { cancelCount(); refreshShootBtn(); return; }   // ketuk lagi = batal
+      if (!state.timer) { shootNow(); return; }
+      beginCount(state.timer, false);
+    }
 
     levelInput.addEventListener("input", () => {
       state.beauty.level = Number(levelInput.value);
       if (state.beauty.level > 0 && !state.beauty.on) state.beauty.on = true;
-      saveBeautyPrefs(state.beauty); refreshBeautyUi(); openAdjust();
+      saveBeautyPrefs(state.beauty); refreshBeautyUi(); openMenu(true);   // geser slider = menu tetap terbuka
     }, { signal: abort.signal });
 
     container.addEventListener("click", async (e) => {
       const pre = e.target.closest("[data-preset]");
+      if (btyBox.dataset.open === "true" && !e.target.closest(".lx-bty") && !e.target.closest('[data-act="beauty"]')) openMenu(false);
       if (pre) {
-        state.beauty.preset = pre.dataset.preset; state.beauty.on = true;
-        if (state.beauty.level <= 0) state.beauty.level = 60;
-        saveBeautyPrefs(state.beauty); refreshBeautyUi(); openAdjust();
+        if (pre.dataset.preset === "off") state.beauty.on = false;
+        else { state.beauty.preset = pre.dataset.preset; state.beauty.on = true; if (state.beauty.level <= 0) state.beauty.level = 60; }
+        saveBeautyPrefs(state.beauty); refreshBeautyUi();
+        clearTimeout(state.menuT); state.menuT = setTimeout(() => openMenu(false), 550);   // beri jeda agar efek terlihat, lalu sembunyikan
         return;
       }
       const btn = e.target.closest("[data-act]");
@@ -1046,9 +1080,12 @@ const AttendancePhoto = (function () {
       if (act === "shoot") {
         startShoot();
       } else if (act === "beauty") {
-        state.beauty.on = !state.beauty.on;
-        if (state.beauty.on && state.beauty.level <= 0) state.beauty.level = 60;
-        saveBeautyPrefs(state.beauty); refreshBeautyUi(); if (state.beauty.on) openAdjust();
+        openMenu(btyBox.dataset.open !== "true");
+      } else if (act === "auto") {
+        state.auto = !state.auto; state.alignSteps = 0;
+        btn.setAttribute("aria-pressed", String(state.auto));
+        if (!state.auto && state.counting) { cancelCount(); refreshShootBtn(); }
+        updateQuality();
       } else if (act === "flip") {
         cancelCount();
         state.facing = state.facing === "user" ? "environment" : "user";
