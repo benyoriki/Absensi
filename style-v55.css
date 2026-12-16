@@ -1,0 +1,330 @@
+/* ==========================================================================
+   v51 — "NEURAL LENS": kamera absen selfie layar penuh bergaya HUD 2027
+   + Mode Cantik. Animasi hanya transform/opacity (kecuali dash cincin wajah)
+   supaya ringan di HP kelas menengah.
+   ========================================================================== */
+
+/* Modal absen jadi "kanvas kosong" saat kamera aktif — kamera sendiri layar penuh. */
+.modal:has(.lx){
+  animation:none !important; padding:0 !important; border:0 !important; background:transparent !important;
+  box-shadow:none !important; max-height:none !important; overflow:visible !important; transform:none !important;
+}
+.modal:has(.lx)::before{display:none !important}
+.modal:has(.lx) > .modal__head{display:none}
+.modal:has(.lx) #attendance-modal-body{padding:0 !important}
+
+.lx{
+  --q:#94A3B8; --a1:#22D3EE; --a2:#8B5CF6; --a3:#F472B6;
+  --glass:rgba(10,15,36,.55); --line:rgba(255,255,255,.16); --txt2:rgba(226,232,255,.78);
+  --ar:.5625; --bar:calc(6.4rem + env(safe-area-inset-bottom));
+  position:fixed; inset:0; z-index:5; display:flex; flex-direction:column;
+  color:#fff; text-align:left; font-family:inherit; overflow:hidden; isolation:isolate;
+  background:radial-gradient(90% 40% at 50% 100%, rgba(99,102,241,.28), transparent 70%), radial-gradient(60% 35% at 100% 100%, rgba(34,211,238,.14), transparent 70%), #02030a;
+}
+.lx[data-type="out"]{--a1:#FBBF24; --a2:#FB923C; --a3:#F472B6}
+.lx *{box-sizing:border-box}
+.lx button{font-family:inherit; -webkit-tap-highlight-color:transparent}
+
+/* ---- Panggung kamera 9:16 (full-bleed; kontrol melayang di atasnya) ---- */
+.lx-stage{
+  --q:#94A3B8; --stampTop:74%;
+  position:relative; flex:0 0 auto; aspect-ratio:var(--ar); margin:0 auto; overflow:hidden; background:#05070f; border-radius:0 0 30px 30px;
+  width:min(100vw, calc((100vh - var(--bar)) * var(--ar))); width:min(100vw, calc((100dvh - var(--bar)) * var(--ar)));
+  box-shadow:0 14px 44px -14px var(--q), 0 0 0 1px rgba(255,255,255,.06); transition:box-shadow .35s ease;
+}
+.lx-stage::after{content:""; position:absolute; inset:0; z-index:6; border-radius:inherit; pointer-events:none; box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--q) 55%,transparent); transition:box-shadow .35s ease}
+.lx-stage[data-q="good"],.lx-stage[data-q="done"]{--q:#34D399}
+.lx-stage[data-q="warn"]{--q:#FBBF24}
+.lx-stage[data-q="bad"]{--q:#F87171}
+.lx-canvas,.lx-shot,.lx-stamp{position:absolute; inset:0; width:100%; height:100%; display:block}
+.lx-canvas,.lx-shot{object-fit:cover; z-index:1; background:#05070f}
+.lx-stamp{z-index:2; pointer-events:none}
+.lx-canvas[hidden],.lx-shot[hidden],.lx-stamp[hidden],.lx-msg[hidden],.lx-count[hidden],.lx-seal[hidden]{display:none}
+.lx-hud{position:absolute; inset:0; z-index:3; pointer-events:none; color:var(--q); transition:color .3s ease}
+.lx-stage[data-q="done"] .lx-face,.lx-stage[data-q="done"] .lx-bty,.lx-stage[data-q="done"] .lx-chips,.lx-stage[data-q="done"] .lx-live{display:none}
+
+/* ---- Header melayang ---- */
+.lx-hd{position:absolute; top:0; left:0; right:0; z-index:5; display:flex; flex-direction:column; gap:.4rem; pointer-events:none;
+  padding:max(.55rem,env(safe-area-inset-top)) .7rem 1.1rem; background:linear-gradient(to bottom,rgba(2,3,10,.72),rgba(2,3,10,.38) 62%,transparent)}
+.lx-hd > *{pointer-events:auto}
+.lx-top{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.6rem}
+.lx-icon{display:grid; place-items:center; width:2.4rem; height:2.4rem; padding:0; border-radius:50%; border:1px solid var(--line); background:var(--glass); color:#fff; cursor:pointer; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); transition:transform .15s ease}
+.lx-icon:active{transform:scale(.92)}
+.lx-title{min-width:0; line-height:1.15}
+.lx-title small{display:block; font-size:.58rem; font-weight:700; letter-spacing:.14em; color:var(--txt2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lx-title b{display:block; font-size:1.12rem; font-weight:800; letter-spacing:-.01em; background:linear-gradient(90deg,#fff,var(--a1)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.lx-live{display:flex; align-items:center; gap:.4rem; padding:.3rem .65rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); font-size:.6rem; font-weight:800; letter-spacing:.14em; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px)}
+.lx-live i{width:.48rem; height:.48rem; border-radius:50%; background:#F87171; box-shadow:0 0 0 0 rgba(248,113,113,.6); animation:lx-ping 1.6s ease-out infinite}
+@keyframes lx-ping{0%{box-shadow:0 0 0 0 rgba(248,113,113,.6)}80%,100%{box-shadow:0 0 0 .5rem rgba(248,113,113,0)}}
+.lx-tip{display:flex; align-items:center; justify-content:center; gap:.5rem; width:fit-content; max-width:100%; margin:0 auto; padding:.38rem .85rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); font-size:.76rem; font-weight:700; text-align:center; line-height:1.2}
+.lx-tip i{flex:none; width:.5rem; height:.5rem; border-radius:50%; background:#94A3B8}
+.lx-tip[data-q="good"] i{background:#34D399; box-shadow:0 0 0 4px rgba(52,211,153,.2),0 0 12px #34D399}
+.lx-tip[data-q="warn"] i{background:#FBBF24; box-shadow:0 0 0 4px rgba(251,191,36,.2),0 0 12px #FBBF24}
+.lx-tip[data-q="bad"] i{background:#F87171; box-shadow:0 0 0 4px rgba(248,113,113,.2),0 0 12px #F87171}
+.lx-chips{display:flex; justify-content:center; gap:.3rem; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
+.lx-chips::-webkit-scrollbar{display:none}
+.lx-chip{flex:none; display:inline-flex; align-items:center; gap:.28rem; padding:.22rem .55rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); color:var(--txt2); font-size:.62rem; font-weight:700; line-height:1.2; white-space:nowrap}
+.lx-chip svg{flex:none}
+.lx-chip--ok{color:#6EE7B7; border-color:rgba(52,211,153,.45)}
+.lx-chip--warn{color:#FCD34D; border-color:rgba(251,191,36,.5)}
+.lx-chip--bad{color:#FCA5A5; border-color:rgba(248,113,113,.55)}
+.lx-chip--btn{cursor:pointer}
+.lx-chip--btn[aria-pressed="true"]{background:#FBBF24; color:#3B2A00; border-color:#FBBF24}
+.lx-chip[hidden]{display:none}
+
+/* bingkai wajah (mengikuti wajah bila FaceDetector tersedia) */
+.lx-face{--fx:50%; --fy:36%; --fw:48%; --fh:34%;
+  position:absolute; left:calc(var(--fx) - var(--fw) / 2); top:calc(var(--fy) - var(--fh) / 2); width:var(--fw); height:var(--fh);
+  transition:left .28s ease, top .28s ease, width .28s ease, height .28s ease}
+.lx-face svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 0 6px currentColor)}
+.lx-ring{animation:lx-dash 2.4s linear infinite}
+@keyframes lx-dash{to{stroke-dashoffset:-48}}
+.lx-mesh{position:absolute; inset:7%; border-radius:50%; opacity:.34; animation:lx-pulse 2.6s ease-in-out infinite;
+  background-image:radial-gradient(circle,currentColor 1px,transparent 1.5px); background-size:13px 13px;
+  -webkit-mask-image:radial-gradient(closest-side,#000 40%,transparent 100%); mask-image:radial-gradient(closest-side,#000 40%,transparent 100%)}
+@keyframes lx-pulse{0%,100%{opacity:.14; transform:scale(.97)}50%{opacity:.42; transform:scale(1)}}
+.lx-sweep{position:absolute; left:4%; right:4%; top:0; bottom:0; border-radius:50%; overflow:hidden}
+.lx-sweep::after{content:""; position:absolute; left:0; right:0; top:0; height:100%; transform:translateY(-100%);
+  background:linear-gradient(to bottom,transparent 78%,color-mix(in srgb,currentColor 55%,transparent) 100%); border-bottom:2px solid currentColor; box-shadow:0 6px 16px currentColor;
+  animation:lx-scan 2.6s cubic-bezier(.5,0,.5,1) infinite; will-change:transform}
+@keyframes lx-scan{0%{transform:translateY(-100%)}60%{transform:translateY(0)}100%{transform:translateY(0);opacity:0}}
+.lx-stage[data-q="wait"] .lx-sweep,.lx-stage[data-q="wait"] .lx-mesh{display:none}
+.lx-tick{position:absolute; background:currentColor; border-radius:2px; box-shadow:0 0 8px currentColor}
+.lx-tick--t,.lx-tick--b{left:calc(50% - 1px); width:2px; height:.55rem}
+.lx-tick--l,.lx-tick--r{top:calc(50% - 1px); height:2px; width:.55rem}
+.lx-tick--t{top:-.28rem}.lx-tick--b{bottom:-.28rem}.lx-tick--l{left:-.28rem}.lx-tick--r{right:-.28rem}
+.lx-tag{position:absolute; left:50%; top:-1.5rem; transform:translateX(-50%) scale(.9); opacity:0; padding:.14rem .55rem; border-radius:99px; background:rgba(2,3,10,.6); border:1px solid rgba(52,211,153,.6); color:#6EE7B7;
+  font-style:normal; font-size:.58rem; font-weight:800; letter-spacing:.16em; white-space:nowrap; transition:opacity .25s ease, transform .25s ease}
+.lx-stage[data-face="found"] .lx-tag{opacity:1; transform:translateX(-50%) scale(1)}
+
+/* hitung mundur, kilat, pesan */
+.lx-count{position:absolute; inset:0; display:grid; place-items:center; z-index:5; font-weight:800; font-size:7.5rem; line-height:1; color:#fff; background:rgba(3,5,13,.28); pointer-events:none;
+  text-shadow:0 0 30px var(--a1), 0 4px 24px rgba(0,0,0,.6)}
+.lx-count.tick{animation:lx-tick .9s ease-out}
+@keyframes lx-tick{from{transform:scale(1.5);opacity:.2}to{transform:scale(1);opacity:1}}
+.lx-flash{position:absolute; inset:0; z-index:6; background:#fff; opacity:0; pointer-events:none}
+.lx-flash.is-on{animation:lx-flash .5s ease-out}
+@keyframes lx-flash{0%{opacity:.95}100%{opacity:0}}
+.lx-msg{position:absolute; inset:0; z-index:7; display:flex; align-items:center; justify-content:center; padding:1.4rem; text-align:center; font-size:.9rem; font-weight:700; color:#fff; background:rgba(3,5,13,.72)}
+.lx-seal{position:absolute; left:50%; top:30%; z-index:4; width:5rem; height:5rem; margin:-2.5rem 0 0 -2.5rem; pointer-events:none; opacity:0}
+.lx-seal svg{width:100%; height:100%; fill:rgba(52,211,153,.2); stroke:#34D399; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 14px #34D399)}
+.lx-seal path{fill:none; stroke-dasharray:40; stroke-dashoffset:40}
+.lx-seal.is-on{animation:lx-seal 1.5s ease both}
+.lx-seal.is-on path{animation:lx-draw .5s .15s ease forwards}
+@keyframes lx-seal{0%{opacity:0; transform:scale(.5)}20%{opacity:1; transform:scale(1.08)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0; transform:scale(1.15)}}
+@keyframes lx-draw{to{stroke-dashoffset:0}}
+
+/* ---- Mode Cantik: tray melayang tepat di atas stempel ---- */
+.lx-bty{position:absolute; left:.55rem; right:.55rem; bottom:calc(100% - var(--stampTop) + .5rem); z-index:5; display:flex; flex-direction:column; gap:.4rem}
+.lx-bty__row{display:flex; align-items:center; gap:.4rem; align-self:flex-start; max-width:100%; padding:.28rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px)}
+.lx-bty[data-on="true"] .lx-bty__row{align-self:stretch}
+.lx .lx-bty__t{flex:none; display:flex; align-items:center; gap:.3rem; height:2.35rem; padding:0 .8rem 0 .65rem; border-radius:99px; border:1px solid var(--line) !important; background:rgba(255,255,255,.08) !important; color:#fff; cursor:pointer; transition:background .25s ease}
+.lx-bty__t svg{color:var(--a3); filter:drop-shadow(0 0 6px var(--a3))}
+.lx-bty__t em{font-style:normal; font-size:.74rem; font-weight:800}
+.lx .lx-bty__t[aria-pressed="true"]{background:linear-gradient(110deg,var(--a2),var(--a3)) !important; border-color:transparent !important; box-shadow:0 0 16px -3px var(--a3)}
+.lx-bty__t[aria-pressed="true"] svg{color:#fff; filter:none}
+.lx-presets{flex:1; display:flex; align-items:center; justify-content:space-between; gap:.2rem; padding:0 .25rem}
+.lx-bty[data-on="false"] .lx-presets,.lx-bty[data-on="false"] .lx-level{display:none}
+.lx .lx-preset{outline:0; box-shadow:none !important; background:transparent !important; border:0 !important; padding:.1rem; cursor:pointer}
+.lx-sw{position:relative; display:block; width:2.15rem; height:2.15rem; border-radius:50%; border:2px solid rgba(255,255,255,.2); transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; background:var(--sw)}
+.lx-sw::after{content:""; position:absolute; left:18%; top:12%; width:38%; height:30%; border-radius:50%; background:rgba(255,255,255,.55); filter:blur(2px)}
+.lx-sw--natural{--sw:linear-gradient(145deg,#FFE5D6,#F2B7A0)}
+.lx-sw--glow{--sw:radial-gradient(circle at 35% 30%,#FFF7CF,#FFBE8C 55%,#F58AA6)}
+.lx-sw--porcelain{--sw:linear-gradient(145deg,#FFFFFF,#D9E2FF)}
+.lx-sw--rosy{--sw:linear-gradient(145deg,#FFD6E5,#FF7FA8)}
+.lx-sw--warm{--sw:linear-gradient(145deg,#FFDFA8,#F0944F)}
+.lx-preset:focus-visible .lx-sw{outline:2px solid #fff; outline-offset:2px}
+.lx-preset:active .lx-sw{transform:scale(.9)}
+.lx-preset.is-on .lx-sw{border-color:#fff; transform:scale(1.12); box-shadow:0 0 0 3px rgba(255,255,255,.2),0 0 12px var(--a3)}
+.lx-level{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.55rem; padding:.1rem .8rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); font-size:.66rem; font-weight:700; color:var(--txt2)}
+.lx-level output{min-width:2.3rem; text-align:right; color:#fff; font-variant-numeric:tabular-nums}
+.lx .lx-level input[type=range]{--p:60%; -webkit-appearance:none; appearance:none; width:100%; height:1.8rem; margin:0; padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; outline:0; background:transparent !important; cursor:pointer}
+.lx-level input::-webkit-slider-runnable-track{height:5px; border-radius:99px; background:linear-gradient(90deg,var(--a2),var(--a3)) 0/var(--p) 100% no-repeat, rgba(255,255,255,.2)}
+.lx-level input::-moz-range-track{height:5px; border-radius:99px; background:rgba(255,255,255,.2)}
+.lx-level input::-moz-range-progress{height:5px; border-radius:99px; background:linear-gradient(90deg,var(--a2),var(--a3))}
+.lx-level input::-webkit-slider-thumb{-webkit-appearance:none; width:1.2rem; height:1.2rem; margin-top:-.43rem; border-radius:50%; border:0; background:#fff; box-shadow:0 0 0 4px rgba(244,114,182,.3),0 2px 8px rgba(0,0,0,.5)}
+.lx-level input::-moz-range-thumb{width:1.2rem; height:1.2rem; border-radius:50%; border:0; background:#fff; box-shadow:0 0 0 4px rgba(244,114,182,.3)}
+
+/* ---- Bar bawah (di luar kamera) ---- */
+.lx-bottom{flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; padding:.4rem .9rem calc(.5rem + env(safe-area-inset-bottom))}
+.lx-bottom [hidden]{display:none !important}
+.lx-bar{display:flex; align-items:center; justify-content:center}
+.lx-ib{justify-self:center; display:flex; flex-direction:column; align-items:center; gap:.3rem; min-width:4rem; padding:.15rem; border:0; background:transparent; color:#fff; cursor:pointer}
+.lx-ib span{display:grid; place-items:center; width:3rem; height:3rem; border-radius:50%; background:rgba(255,255,255,.08); border:1px solid var(--line); transition:transform .15s ease, background .2s ease}
+.lx-ib:active span{transform:scale(.9)}
+.lx-ib em{font-style:normal; font-weight:700; font-size:.66rem; line-height:1; color:var(--txt2)}
+.lx-ib[aria-pressed="true"] span{background:linear-gradient(135deg,var(--a1),var(--a2)); border-color:transparent; box-shadow:0 0 16px -2px var(--a1)}
+.lx-ib[aria-pressed="true"] em{color:#fff}
+
+/* tombol rana */
+.lx-shutter{position:relative; width:5.3rem; height:5.3rem; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; transition:transform .12s ease, opacity .25s ease}
+.lx-shutter::before{content:""; position:absolute; inset:-3px; border-radius:50%; z-index:0;
+  background:conic-gradient(from 0deg,var(--a1),var(--a2),var(--a3),var(--a1)); animation:lx-spin 5s linear infinite; will-change:transform;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px)); mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+  filter:drop-shadow(0 0 8px color-mix(in srgb,var(--a2) 80%,transparent))}
+@keyframes lx-spin{to{transform:rotate(360deg)}}
+.lx-shutter svg{position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); z-index:1; opacity:0}
+.lx-shutter__trk{fill:none; stroke:rgba(255,255,255,.18); stroke-width:3}
+.lx-shutter__prg{fill:none; stroke:#fff; stroke-width:4; stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:100}
+.lx-shutter i{position:absolute; inset:9px; z-index:2; border-radius:50%; background:radial-gradient(circle at 35% 28%,#fff,#E8ECFF 55%,#BFC9FF); box-shadow:0 6px 18px -4px rgba(139,92,246,.7), inset 0 -4px 10px rgba(99,102,241,.25); transition:transform .12s ease, background .2s ease, border-radius .2s ease}
+.lx-shutter:active:not(:disabled) i{transform:scale(.88)}
+.lx-shutter:disabled{opacity:.38; cursor:not-allowed}
+.lx-shutter:disabled::before{animation-play-state:paused}
+.lx-shutter.is-counting::before{animation-play-state:paused; opacity:.25}
+.lx-shutter.is-counting svg{opacity:1}
+.lx-shutter.is-counting .lx-shutter__prg{animation:lx-prog var(--dur,3s) linear forwards}
+.lx-shutter.is-counting i{background:#EF4444; border-radius:20px; transform:scale(.58); box-shadow:0 6px 18px rgba(239,68,68,.55)}
+@keyframes lx-prog{to{stroke-dashoffset:0}}
+
+/* ---- Layar tinjau ---- */
+.lx-review{width:min(100%,26rem); display:grid; grid-template-columns:auto 1fr; gap:.6rem}
+.lx-btn{display:flex; align-items:center; justify-content:center; gap:.4rem; padding:.9rem 1.1rem; border-radius:16px; border:1px solid transparent; font-size:.95rem; font-weight:800; cursor:pointer; transition:transform .12s ease, opacity .2s ease}
+.lx-btn:active:not(:disabled){transform:scale(.98)}
+.lx-btn:disabled{opacity:.6; cursor:wait}
+.lx-btn--primary{color:#fff; background:linear-gradient(110deg,var(--a2),var(--a3) 55%,var(--a1) 120%); background-size:150% 100%; box-shadow:0 10px 26px -8px rgba(139,92,246,.8); animation:lx-sheen 4s ease-in-out infinite alternate}
+@keyframes lx-sheen{to{background-position:100% 0}}
+.lx[data-type="out"] .lx-btn--primary{color:#2a1500}
+.lx-btn--ghost{color:#fff; background:rgba(255,255,255,.07); border-color:var(--line)}
+
+/* layar pendek: ringkas */
+@media (max-height:700px){
+  .lx{--bar:calc(6.1rem + env(safe-area-inset-bottom))}
+  .lx-shutter{width:4.4rem; height:4.4rem}
+  .lx-ib span{width:2.6rem; height:2.6rem}
+  .lx-title small,.lx-chips{display:none}
+}
+@media (max-width:360px){ .lx-sw{width:1.85rem; height:1.85rem} .lx-bty__t em{display:none} }
+@media (prefers-reduced-motion:reduce){
+  .lx-ring,.lx-mesh,.lx-sweep::after,.lx-shutter::before,.lx-live i,.lx-btn--primary,.lx-flash.is-on,.lx-count.tick,.lx-seal.is-on{animation:none}
+  .lx-seal.is-on{opacity:1}
+  .lx-seal.is-on path{stroke-dashoffset:0}
+}
+[data-step][hidden]{display:none}
+
+
+/* ==========================================================================
+   v53 — edge-to-edge adaptif, rail kontrol, tray satu kartu, reticle lock-on,
+   boot/reveal, state gelap, checklist verifikasi
+   ========================================================================== */
+/* Telemetri: teks ringan, bukan pil */
+.lx-chips{gap:.2rem; justify-content:center}
+.lx-chip{background:none !important; border:0 !important; padding:0 .1rem; -webkit-backdrop-filter:none; backdrop-filter:none; font-size:.64rem; text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.lx-chip + .lx-chip::before{content:""; display:inline-block; width:3px; height:3px; margin-right:.35rem; border-radius:50%; background:rgba(255,255,255,.4)}
+.lx-chip--ok{color:#6EE7B7}.lx-chip--warn{color:#FCD34D}.lx-chip--bad{color:#FCA5A5}
+
+/* Rail kanan: putar / timer / lampu */
+.lx-rail{position:absolute; right:.6rem; top:calc(max(.55rem, env(safe-area-inset-top)) + 7.6rem); z-index:5; display:flex; flex-direction:column; gap:.15rem; padding:.3rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px)}
+.lx-rail .lx-ib{position:relative; min-width:0; padding:0}
+.lx-rail .lx-ib span{width:2.5rem; height:2.5rem; background:transparent; border:0}
+.lx-rail .lx-ib em{display:none}
+.lx-rail .lx-ib[hidden]{display:none}
+.lx-rail .lx-ib[aria-pressed="true"] span{background:linear-gradient(135deg,var(--a1),var(--a2)); box-shadow:0 0 14px -2px var(--a1)}
+.lx-rail .lx-ib[data-val]:not([data-val=""])::after{content:attr(data-val); position:absolute; right:-.1rem; top:-.1rem; min-width:1rem; height:1rem; padding:0 .2rem; border-radius:99px; background:#fff; color:#111; font-size:.62rem; font-weight:800; line-height:1rem; text-align:center}
+.lx-stage[data-q="done"] .lx-rail{display:none}
+
+/* Tray Cantik: satu kartu ringkas */
+.lx-bty{align-items:flex-start; gap:0; padding:.28rem; border-radius:24px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); width:fit-content; max-width:calc(100% - 1.1rem)}
+.lx-bty[data-on="true"]{width:auto; align-items:stretch; right:.55rem}
+.lx-bty__row{border:0 !important; background:none !important; padding:0; border-radius:0; -webkit-backdrop-filter:none; backdrop-filter:none; align-self:stretch}
+.lx-bty .lx-level{border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:0 .55rem 0 .6rem}
+.lx-bty .lx-level input[type=range]{height:1.5rem}
+
+/* Reticle lock-on: braket sudut saat wajah terlacak */
+.lx-face svg{transition:opacity .3s ease}
+.lx-stage[data-face="found"] .lx-face svg{opacity:.28}
+.lx-cn{position:absolute; width:20%; height:15%; border:0 solid currentColor; opacity:0; transform:scale(1.16); transition:opacity .25s ease, transform .35s cubic-bezier(.2,1.4,.4,1); filter:drop-shadow(0 0 6px currentColor)}
+.lx-cn--tl{left:-4%; top:-3%; border-left-width:3px; border-top-width:3px; border-top-left-radius:14px}
+.lx-cn--tr{right:-4%; top:-3%; border-right-width:3px; border-top-width:3px; border-top-right-radius:14px}
+.lx-cn--bl{left:-4%; bottom:-3%; border-left-width:3px; border-bottom-width:3px; border-bottom-left-radius:14px}
+.lx-cn--br{right:-4%; bottom:-3%; border-right-width:3px; border-bottom-width:3px; border-bottom-right-radius:14px}
+.lx-stage[data-face="found"] .lx-cn{opacity:1; transform:none}
+
+/* Kamera gelap/tertutup: pesan di tengah, bukan bingkai kosong */
+.lx-dark{position:absolute; left:50%; top:38%; z-index:4; transform:translate(-50%,-50%); display:none; flex-direction:column; align-items:center; gap:.35rem; width:min(80%,17rem); padding:1rem; text-align:center; border-radius:22px; border:1px solid rgba(248,113,113,.4); background:rgba(20,6,12,.55); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); pointer-events:none}
+.lx-dark b{color:#FCA5A5; display:grid; place-items:center}
+.lx-dark span{font-weight:800; font-size:.9rem}
+.lx-dark small{font-size:.7rem; color:var(--txt2); line-height:1.35}
+.lx-stage[data-q="bad"] .lx-dark{display:flex}
+.lx-stage[data-q="bad"] .lx-face{opacity:.2}
+
+/* Boot & reveal */
+.lx-msg{flex-direction:column; gap:.9rem; background:radial-gradient(circle at 50% 42%, rgba(34,211,238,.10), rgba(3,5,13,.86) 60%)}
+.lx-msg:not([data-err])::before{content:""; width:3.2rem; height:3.2rem; border-radius:50%; border:2px solid rgba(255,255,255,.12); border-top-color:var(--a1); border-right-color:var(--a2); animation:lx-spin 1s linear infinite; box-shadow:0 0 22px -2px var(--a2)}
+.lx-stage::before{content:""; position:absolute; left:0; right:0; top:-35%; height:35%; z-index:4; pointer-events:none; opacity:0; background:linear-gradient(to bottom,transparent,rgba(255,255,255,.22),transparent)}
+.lx-stage.is-live::before{animation:lx-reveal .95s ease-out}
+@keyframes lx-reveal{0%{opacity:1; transform:translateY(0)}100%{opacity:0; transform:translateY(400%)}}
+
+/* Checklist verifikasi di layar tinjau (hanya fakta terukur) */
+.lx-verify{position:absolute; left:.55rem; right:.55rem; bottom:calc(100% - var(--stampTop) + .5rem); z-index:5; display:grid; grid-template-columns:1fr 1fr; gap:.35rem}
+.lx-verify[hidden]{display:none}
+.lx-vi{display:flex; align-items:center; gap:.4rem; padding:.38rem .6rem; border-radius:14px; border:1px solid rgba(52,211,153,.4); background:var(--glass); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); font-size:.66rem; font-weight:700; line-height:1.2; opacity:0; transform:translateY(8px); animation:lx-vi .45s calc(.25s + var(--i) * .16s) ease forwards}
+.lx-vi b{flex:none; display:grid; place-items:center; width:1.15rem; height:1.15rem; border-radius:50%; background:#34D399; color:#052e1f; font-size:.68rem; font-weight:900}
+.lx-vi--warn{border-color:rgba(251,191,36,.5)}.lx-vi--warn b{background:#FBBF24; color:#3B2A00}
+.lx-vi--bad{border-color:rgba(248,113,113,.55)}.lx-vi--bad b{background:#F87171; color:#3b0a0a}
+@keyframes lx-vi{to{opacity:1; transform:none}}
+
+@media (max-height:700px){ .lx-rail{top:calc(max(.55rem, env(safe-area-inset-top)) + 5.8rem)} }
+@media (prefers-reduced-motion:reduce){ .lx-stage.is-live::before,.lx-msg:not([data-err])::before{animation:none} .lx-vi{animation:none; opacity:1; transform:none} }
+
+
+
+/* ==========================================================================
+   v54 — menu Cantik tersembunyi (dibuka dari rail), panduan posisi, foto otomatis
+   ========================================================================== */
+/* Rail dengan label kecil */
+.lx-rail{border-radius:24px; gap:.1rem; padding:.3rem .25rem}
+.lx-rail .lx-ib{display:flex; flex-direction:column; align-items:center; gap:.1rem; min-width:2.9rem; padding:.1rem 0}
+.lx-rail .lx-ib span{width:2.25rem; height:2.25rem}
+.lx-rail .lx-ib em{display:block; font-style:normal; font-size:.54rem; font-weight:700; line-height:1; color:var(--txt2); letter-spacing:.02em}
+.lx-rail .lx-ib[aria-pressed="true"] em{color:#fff}
+.lx-rail .lx-ib[data-act="beauty"][aria-pressed="true"] span{background:linear-gradient(135deg,var(--a2),var(--a3)); box-shadow:0 0 14px -2px var(--a3)}
+.lx-rail .lx-ib[data-act="beauty"][data-open="true"] span{outline:2px solid rgba(255,255,255,.85); outline-offset:1px}
+.lx-rail .lx-ib[data-val]:not([data-val=""])::after{top:.05rem; right:.25rem}
+.lx-rail .lx-ib[data-act="beauty"] svg{filter:drop-shadow(0 0 5px var(--a3))}
+
+/* Menu Cantik: tersembunyi, muncul dari bawah saat dibuka */
+.lx-bty{left:.55rem; right:.55rem; width:auto; max-width:none; align-items:stretch; z-index:6; transition:opacity .25s ease, transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear 0s; transform-origin:50% 100%}
+.lx-bty[data-open="false"]{opacity:0; transform:translateY(14px) scale(.97); visibility:hidden; pointer-events:none; transition:opacity .2s ease, transform .25s ease, visibility 0s linear .25s}
+.lx-bty[data-on="false"] .lx-level{display:none}
+.lx-bty .lx-presets{padding:.2rem .3rem}
+.lx-sw--off{--sw:linear-gradient(145deg,#2A3050,#12162B); display:grid; place-items:center}
+.lx-sw--off::before{content:""; position:absolute; left:20%; right:20%; top:calc(50% - 1px); height:2px; border-radius:2px; background:rgba(255,255,255,.7); transform:rotate(-45deg)}
+.lx-sw--off::after{display:none}
+
+/* Panduan posisi: warna reticle mengikuti status */
+.lx-stage[data-face="found"][data-align="0"] .lx-hud{color:#FBBF24}
+.lx-stage[data-face="found"][data-align="1"] .lx-hud{color:#34D399}
+.lx-stage[data-align="1"] .lx-cn{animation:lx-lock 1.4s ease-in-out infinite}
+@keyframes lx-lock{0%,100%{transform:none}50%{transform:scale(.94)}}
+.lx-stage[data-face="found"][data-align="0"] .lx-tag{color:#FCD34D; border-color:rgba(251,191,36,.6)}
+.lx-stage[data-align="1"] .lx-tag{color:#6EE7B7}
+@media (prefers-reduced-motion:reduce){ .lx-stage[data-align="1"] .lx-cn{animation:none} }
+@media (max-height:700px){ .lx-rail .lx-ib em{display:none} .lx-rail .lx-ib span{width:2.1rem; height:2.1rem} }
+
+/* ===== v55: menu hamburger + keadaan kamera gelap ===== */
+.lx-dock{position:absolute; right:.6rem; top:calc(max(.55rem, env(safe-area-inset-top)) + 4.4rem); z-index:6; display:flex; flex-direction:column; align-items:flex-end; gap:.5rem}
+.lx-dock .lx-rail{position:static; transform-origin:100% 0; transition:opacity .22s ease, transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear 0s}
+.lx-dock[data-open="false"] .lx-rail{opacity:0; transform:translateY(-10px) scale(.92); visibility:hidden; pointer-events:none; transition:opacity .16s ease, transform .2s ease, visibility 0s linear .2s}
+.lx .lx-burger{position:relative; width:2.9rem; height:2.9rem; padding:0; border-radius:50%; border:1px solid var(--line) !important; background:var(--glass) !important; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); color:#fff; cursor:pointer; display:grid; place-items:center; box-shadow:0 6px 18px -6px rgba(0,0,0,.6)}
+.lx-burger i{grid-area:1/1; width:1.05rem; height:2px; border-radius:2px; background:#fff; transition:transform .3s cubic-bezier(.2,.9,.3,1), opacity .2s ease}
+.lx-burger i:nth-child(1){transform:translateY(-.34rem)}
+.lx-burger i:nth-child(3){transform:translateY(.34rem)}
+.lx-dock[data-open="true"] .lx-burger i:nth-child(1){transform:rotate(45deg)}
+.lx-dock[data-open="true"] .lx-burger i:nth-child(2){opacity:0}
+.lx-dock[data-open="true"] .lx-burger i:nth-child(3){transform:rotate(-45deg)}
+.lx-dock[data-open="true"] .lx-burger{background:linear-gradient(135deg,var(--a1),var(--a2)) !important; border-color:transparent !important}
+.lx-burger u{position:absolute; top:.35rem; right:.35rem; width:.55rem; height:.55rem; border-radius:50%; background:var(--a3); box-shadow:0 0 8px var(--a3); display:none; text-decoration:none}
+.lx-burger[data-dot="true"] u{display:block}
+.lx-dock[data-open="true"] .lx-burger u{display:none}
+.lx-stage[data-q="done"] .lx-dock{display:none}
+.lx-chips{margin-top:.15rem}
+/* kamera gelap: satu pesan saja, tanpa cincin wajah */
+.lx-stage[data-q="bad"] .lx-tip{display:none}
+.lx-stage[data-q="bad"] .lx-face{opacity:0 !important}
+.lx-dark{top:34%; width:min(74%,16rem); padding:1.15rem 1rem 1.05rem; gap:.4rem; border-radius:26px; border:1px solid rgba(248,113,113,.28); background:radial-gradient(120% 90% at 50% 0%,rgba(248,113,113,.18),rgba(14,6,14,.72) 70%); box-shadow:0 18px 40px -16px rgba(248,113,113,.45)}
+.lx-dark b{width:3.4rem; height:3.4rem; border-radius:50%; background:rgba(248,113,113,.14); border:1px solid rgba(248,113,113,.35); animation:lxDarkPulse 2.2s ease-in-out infinite}
+.lx-dark span{font-size:.95rem}
+@keyframes lxDarkPulse{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,.35)}50%{box-shadow:0 0 0 10px rgba(248,113,113,0)}}
+.lx-stage[data-q="bad"] .lx-shutter{filter:grayscale(.6) brightness(.8)}
+@media (max-height:700px){ .lx-dock{top:calc(max(.55rem, env(safe-area-inset-top)) + 3.9rem)} }
+@media (prefers-reduced-motion:reduce){ .lx-dark b{animation:none} }

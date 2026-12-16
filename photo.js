@@ -686,19 +686,20 @@ const AttendancePhoto = (function () {
             </div>
             <div class="lx-tip" id="att-tip" role="status" aria-live="polite"><i></i><span>Menyiapkan kamera…</span></div>
             <div class="lx-chips">
-              <span class="lx-chip lx-chip--${accCls}">${CHIP_GPS} GPS ±${acc} m</span>
-              <span class="lx-chip lx-chip--ok">${CHIP_PIN} ${Number(meta.distance || 0).toFixed(1)} m</span>
               <span class="lx-chip" data-chip="light">${CHIP_SUN} Cahaya…</span>
             </div>
           </header>
 
-          <nav class="lx-rail" aria-label="Alat kamera">
+          <div class="lx-dock" data-open="false">
+          <button type="button" class="lx-burger" data-act="menu" aria-expanded="false" aria-label="Buka menu kamera"><i></i><i></i><i></i><u></u></button>
+          <nav class="lx-rail" aria-label="Alat kamera" id="lx-rail">
             <button type="button" class="lx-ib" data-act="beauty" aria-pressed="${state.beauty.on}" aria-expanded="false" aria-label="Mode Cantik"><span>${ICO_SPARK}</span><em>Cantik</em></button>
             <button type="button" class="lx-ib" data-act="flip" aria-label="Ganti kamera"><span>${ICO_FLIP}</span><em>Putar</em></button>
             <button type="button" class="lx-ib" data-act="auto" aria-pressed="false" aria-label="Foto otomatis saat wajah pas"><span>${ICO_AUTO}</span><em>Auto</em></button>
             <button type="button" class="lx-ib" data-act="timer" aria-pressed="false" aria-label="Timer 3 detik"><span>${ICO_TIMER}</span><em>Timer <b>Off</b></em></button>
             <button type="button" class="lx-ib" data-act="torch" hidden aria-pressed="false" aria-label="Lampu senter"><span>${ICO_BOLT}</span><em>Lampu</em></button>
           </nav>
+          </div>
 
           <section class="lx-bty" data-on="${state.beauty.on}" data-open="false" aria-label="Pilihan Mode Cantik">
             <div class="lx-bty__row">
@@ -786,10 +787,20 @@ const AttendancePhoto = (function () {
     }
     refreshBeautyUi();
     // Menu Cantik tersembunyi; tombol "Cantik" di rail membukanya. Setelah memilih gaya, menu menutup sendiri.
+    const dockEl = $(".lx-dock"), burgerBtn = $('[data-act="menu"]');
+    function openDock(open) {
+      dockEl.dataset.open = String(open); burgerBtn.setAttribute("aria-expanded", String(open));
+      burgerBtn.setAttribute("aria-label", open ? "Tutup menu kamera" : "Buka menu kamera");
+      clearTimeout(state.dockT);
+      if (!open) openMenu(false);
+      else state.dockT = setTimeout(() => { if (btyBox.dataset.open !== "true") openDock(false); }, 10000);   // lipat sendiri bila dibiarkan
+    }
+    function refreshBurgerDot() { burgerBtn.dataset.dot = String(!!(state.beauty.on || state.auto || state.timer || state.torch)); }
+    refreshBurgerDot();
     function openMenu(open) {
       btyBox.dataset.open = String(open); btySwitch.setAttribute("aria-expanded", String(open)); btySwitch.dataset.open = String(open);
       clearTimeout(state.menuT);
-      if (open) state.menuT = setTimeout(() => openMenu(false), 6000);   // tutup otomatis bila dibiarkan
+      if (open) { state.menuT = setTimeout(() => openMenu(false), 6000); clearTimeout(state.dockT); }   // tutup otomatis bila dibiarkan
     }
 
     function stampData(now) {
@@ -1067,6 +1078,9 @@ const AttendancePhoto = (function () {
     container.addEventListener("click", async (e) => {
       const pre = e.target.closest("[data-preset]");
       if (btyBox.dataset.open === "true" && !e.target.closest(".lx-bty") && !e.target.closest('[data-act="beauty"]')) openMenu(false);
+      if (dockEl.dataset.open === "true" && !e.target.closest(".lx-dock") && !e.target.closest(".lx-bty")) openDock(false);
+      else if (dockEl.dataset.open === "true" && e.target.closest(".lx-dock") && !e.target.closest('[data-act="menu"]') && btyBox.dataset.open !== "true") { clearTimeout(state.dockT); state.dockT = setTimeout(() => openDock(false), 10000); }
+      setTimeout(refreshBurgerDot, 0);
       if (pre) {
         if (pre.dataset.preset === "off") state.beauty.on = false;
         else { state.beauty.preset = pre.dataset.preset; state.beauty.on = true; if (state.beauty.level <= 0) state.beauty.level = 60; }
@@ -1079,6 +1093,8 @@ const AttendancePhoto = (function () {
       const act = btn.dataset.act;
       if (act === "shoot") {
         startShoot();
+      } else if (act === "menu") {
+        openDock(dockEl.dataset.open !== "true");
       } else if (act === "beauty") {
         openMenu(btyBox.dataset.open !== "true");
       } else if (act === "auto") {
