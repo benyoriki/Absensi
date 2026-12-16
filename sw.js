@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DIGITAL PRG ATTENDANCE — SERVICE WORKER (v50)
+   DIGITAL PRG ATTENDANCE — SERVICE WORKER (v51)
    ==========================================================================
    Tujuan: (1) memenuhi syarat "installable PWA" di Chrome/Edge/Android
    (Add to Home Screen benar-benar muncul sebagai app, bukan cuma shortcut
@@ -18,34 +18,35 @@
    otomatis membuang cache versi sebelumnya saat diaktifkan kembali.
    ========================================================================== */
 
-const CACHE_VERSION = "digitalprg-shell-v50";
+const CACHE_VERSION = "digitalprg-shell-v51";
 const APP_SHELL = [
   "index.html",
   "register.html",
   "employee.html",
   "admin.html",
-  "style.css?v=50",
-  "style-v43.css?v=50",
-  "style-v44.css?v=50",
-  "style-v46.css?v=50",
-  "style-v48.css?v=50",
-  "demo-data.js?v=50",
-  "adapt.js?v=50",
-  "ui-v42.js?v=50",
-  "config.js?v=50",
-  "store.js?v=50",
-  "ui-common.js?v=50",
-  "modal.js?v=50",
-  "geo.js?v=50",
-  "location-picker.js?v=50",
-  "auth.js?v=50",
-  "chat.js?v=50",
-  "photo.js?v=50",
-  "report-export.js?v=50",
-  "employee.js?v=50",
-  "ui-enhance.js?v=50",
-  "admin.js?v=50",
-  "register.js?v=50",
+  "style.css?v=51",
+  "style-v43.css?v=51",
+  "style-v44.css?v=51",
+  "style-v46.css?v=51",
+  "style-v48.css?v=51",
+  "style-v51.css?v=51",
+  "demo-data.js?v=51",
+  "adapt.js?v=51",
+  "ui-v42.js?v=51",
+  "config.js?v=51",
+  "store.js?v=51",
+  "ui-common.js?v=51",
+  "modal.js?v=51",
+  "geo.js?v=51",
+  "location-picker.js?v=51",
+  "auth.js?v=51",
+  "chat.js?v=51",
+  "photo.js?v=51",
+  "report-export.js?v=51",
+  "employee.js?v=51",
+  "ui-enhance.js?v=51",
+  "admin.js?v=51",
+  "register.js?v=51",
   "manifest.webmanifest",
   "logo-192.png",
   "logo-512.png",
