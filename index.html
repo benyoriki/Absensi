@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+  <script>
+  /* Bootstrap darurat: dipasang PALING AWAL, sebelum berkas eksternal apa
+     pun diminta, supaya kalau style.css atau salah satu *.js gagal
+     dimuat (404, cache basi, dsb.), pengguna tetap melihat pesan yang
+     jelas alih-alih halaman yang terlihat "mati total" tanpa penjelasan. */
+  (function () {
+    function banner(msg) {
+      var b = document.getElementById("fatal-error-banner");
+      if (!b) {
+        b = document.createElement("div");
+        b.id = "fatal-error-banner";
+        b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;padding:.9em 1.1em;font:600 13px/1.5 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)";
+        document.documentElement.appendChild(b);
+      }
+      b.textContent = "\u26A0\uFE0F Gagal memuat berkas: " + msg + " \u2014 coba muat ulang halaman dengan paksa (hard refresh) untuk membersihkan cache lama.";
+    }
+    function isSameOriginResource(url) {
+      if (!url) return false;
+      try {
+        var resolved = new URL(url, window.location.href);
+        return resolved.origin === window.location.origin;
+      } catch (e) {
+        return true;
+      }
+    }
+    window.addEventListener("error", function (e) {
+      var t = e && e.target;
+      if (!t || (t.tagName !== "SCRIPT" && t.tagName !== "LINK")) return;
+      var src = t.src || t.href || "";
+      // Bug fix (v8): jangan anggap fatal kalau yang gagal dimuat adalah
+      // resource kosmetik pihak ketiga (mis. font Google) — itu tidak
+      // memengaruhi fungsi tombol/absensi sama sekali, hanya tampilan
+      // huruf. Hanya file aplikasi sendiri (*.js, style.css) yang
+      // kegagalannya benar-benar fatal.
+      if (!isSameOriginResource(src)) {
+        if (window.console && console.warn) console.warn("Resource pihak ketiga gagal dimuat (diabaikan, tidak fatal):", src || "(tidak diketahui)");
+        return;
+      }
+      banner(src || "(tidak diketahui)");
+    }, true);
+  })();
+  </script>
+  
+  <!-- Pratinjau tautan (WhatsApp, Telegram, Facebook, Instagram DM, X) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PT. Digital PRG">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Absensi Digital PT. Digital PRG — Cepat, Akurat &amp; Real-Time">
+<meta property="og:description" content="Absen masuk &amp; pulang cukup dari HP. Lokasi GPS &amp; foto terverifikasi, rekap kehadiran otomatis, data aman. Portal resmi karyawan PT. Digital PRG.">
+<meta property="og:url" content="https://benyoriki.github.io/Absensi/">
+<meta property="og:image" content="https://benyoriki.github.io/Absensi/preview-v47.jpg">
+<meta property="og:image:secure_url" content="https://benyoriki.github.io/Absensi/preview-v47.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sistem Absensi Digital PT. Digital PRG — absen masuk &amp; pulang dengan validasi lokasi GPS dan dashboard kehadiran real-time">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Absensi Digital PT. Digital PRG — Cepat, Akurat &amp; Real-Time">
+<meta name="twitter:description" content="Absen masuk &amp; pulang cukup dari HP. Lokasi GPS &amp; foto terverifikasi, rekap kehadiran otomatis, data aman. Portal resmi karyawan PT. Digital PRG.">
+<meta name="twitter:image" content="https://benyoriki.github.io/Absensi/preview-v47.jpg">
+  
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Absensi Digital PT. Digital PRG — Cepat, Akurat &amp; Real-Time</title>
+<meta name="description" content="Absen masuk &amp; pulang cukup dari HP. Lokasi GPS &amp; foto terverifikasi, rekap kehadiran otomatis, data aman. Portal resmi karyawan PT. Digital PRG." />
+<link rel="icon" type="image/png" sizes="192x192" href="logo-192.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="logo-32.png" />
+<link rel="apple-touch-icon" href="logo-192.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#1D4ED8" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="PT. Digital PRG" />
+<meta name="mobile-web-app-capable" content="yes" />
+<script>(function(){try{var t=JSON.parse(localStorage.getItem("rakabu_theme"));if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<link rel="stylesheet" href="style.css?v=52" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
+<link rel="stylesheet" href="style-v43.css?v=52" />
+<link rel="stylesheet" href="style-v44.css?v=52" />
+<link rel="stylesheet" href="style-v46.css?v=52" />
+<link rel="stylesheet" href="style-v48.css?v=52" />
+<script src="adapt.js?v=52"></script>
+</head>
+<body class="pg-login">
+<div id="app-loading-screen" class="dl" role="status" aria-live="polite" aria-label="Memuat halaman">
+  <div class="dl__bg" aria-hidden="true"><i class="dl__orb dl__orb--a"></i><i class="dl__orb dl__orb--b"></i><i class="dl__grid"></i></div>
+  <div class="dl__stage">
+    <div class="dl__core" aria-hidden="true">
+      <svg class="dl__radar" viewBox="0 0 200 200"><circle class="r1" cx="100" cy="100" r="98"/><circle class="r2" cx="100" cy="100" r="76"/><circle class="r3" cx="100" cy="100" r="54"/><path class="tick" d="M100 -2v10M100 192v10M-2 100h10M192 100h10"/></svg>
+      <span class="dl__sweep"></span>
+      <span class="dl__orbit"><i></i></span>
+      <span class="dl__ping"></span><span class="dl__ping dl__ping--2"></span>
+      <span class="dl__tile"><img src="logo-192.png" alt="" width="86" height="86" /></span>
+    </div>
+    <h2 class="dl__brand"><b>PT.</b> Digital PRG</h2>
+    <p class="dl__tag">Absensi Digital<span></span>Portal Karyawan</p>
+    <div class="dl__hud">
+      <div class="dl__hud-top"><span id="loading-status-text">Menyiapkan lokasi GPS</span><b id="loading-progress-percent">0%</b></div>
+      <ul class="dl__segs" aria-hidden="true">
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>GPS</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Data</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Jadwal</span></li>
+        <li class="dl-seg" data-dl-seg><span class="dl-seg__track"><span class="dl-seg__fill"></span></span><span class="dl-seg__name"><i></i>Siap</span></li>
+      </ul>
+    </div>
+    <p class="dl__credit">Dikembangkan oleh tim <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></p>
+  </div>
+</div>
+<a class="skip-link" href="#main">Langsung ke konten utama</a>
+
+<div class="auth-shell">
+  <!-- ============ KIRI: BRANDING (desktop) ============ -->
+  <aside class="auth-hero" aria-hidden="true">
+    <div class="auth-hero__top">
+      <span class="auth-hero__logo-tile"><img class="auth-hero__logo" src="logo-192.png" alt="" width="56" height="56" /></span>
+      <div class="auth-hero__brandbox">
+        <strong class="auth-hero__brand">PT. Digital PRG</strong>
+        <span class="auth-hero__brand-sub">Employee Portal</span>
+        <span class="credit-line">Dikembangkan oleh tim <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></span>
+      </div>
+    </div>
+    <p class="auth-hero__tagline">Sistem Absensi &amp; Manajemen Karyawan</p>
+    <p class="auth-hero__title">Absensi &amp; manajemen karyawan<br><em>yang rapi dan akurat.</em></p>
+    <p class="auth-hero__lead">Absen masuk &amp; pulang dari HP dengan validasi lokasi GPS dan foto, lengkap dengan jadwal, cuti, lembur, dan laporan untuk HR.</p>
+
+    <svg class="auth-hero__art" viewBox="0 0 520 150" role="img" aria-label="Ilustrasi gudang PT. Digital PRG" focusable="false" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="ha-roof" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1E40AF"/><stop offset="1" stop-color="#2F6BEA"/></linearGradient>
+        <linearGradient id="ha-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE7FB"/></linearGradient>
+        <linearGradient id="ha-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A5B8D8"/><stop offset="1" stop-color="#8AA0C6"/></linearGradient>
+      </defs>
+      <path d="M0 112c70-18 150-26 250-24 90 2 170 10 270-2v64H0Z" fill="#6FA85A" opacity=".5"/>
+      <rect x="0" y="122" width="520" height="28" fill="url(#ha-ground)"/>
+      <path d="M0 137h520" stroke="#fff" stroke-opacity=".4" stroke-width="2" stroke-dasharray="24 16"/>
+      <rect x="64" y="56" width="340" height="66" fill="url(#ha-wall)"/>
+      <path d="M56 60 206 30 414 50v14H56Z" fill="url(#ha-roof)"/>
+      <rect x="64" y="80" width="340" height="6" fill="#1E40AF"/>
+      <g fill="#B8C9E8" stroke="#9DB2D8" stroke-width="1.2">
+        <rect x="82" y="92" width="40" height="30" rx="2"/><rect x="130" y="92" width="40" height="30" rx="2"/><rect x="178" y="92" width="40" height="30" rx="2"/><rect x="226" y="92" width="40" height="30" rx="2"/><rect x="274" y="92" width="40" height="30" rx="2"/>
+      </g>
+      <g stroke="#9DB2D8" stroke-width="1.1"><path d="M86 100h32M86 108h32M86 116h32M134 100h32M134 108h32M134 116h32M182 100h32M182 108h32M182 116h32M230 100h32M230 108h32M230 116h32M278 100h32M278 108h32M278 116h32"/></g>
+      <rect x="404" y="66" width="70" height="56" rx="2" fill="#EAF1FF"/>
+      <rect x="404" y="62" width="70" height="6" fill="#1E3A8A"/>
+      <rect x="412" y="74" width="54" height="15" rx="3" fill="#1E3A8A"/>
+      <text x="439" y="85" text-anchor="middle" textLength="44" lengthAdjust="spacingAndGlyphs" font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="9" fill="#fff">DIGITAL PRG</text>
+      <rect x="414" y="98" width="14" height="24" rx="1.5" fill="#9DB2D8"/><rect x="434" y="98" width="30" height="14" rx="1.5" fill="#CFE0FF"/>
+      <g transform="translate(300 98)">
+        <rect x="0" y="0" width="84" height="26" rx="3" fill="#fff"/>
+        <rect x="0" y="17" width="84" height="4" fill="#2F6BEA"/>
+        <path d="M84 5h18l10 11v10H84Z" fill="#2F6BEA"/>
+        <path d="M89 9h11l6 7H89Z" fill="#CFE0FF"/>
+        <circle cx="18" cy="27" r="6" fill="#14264A"/><circle cx="18" cy="27" r="2.3" fill="#9DB2D8"/>
+        <circle cx="98" cy="27" r="6" fill="#14264A"/><circle cx="98" cy="27" r="2.3" fill="#9DB2D8"/>
+      </g>
+    </svg>
+
+    <ul class="auth-hero__list">
+      <li><span class="auth-hero__ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg></span><span><b>Absensi GPS &amp; Geofence</b>Radius lokasi divalidasi dari titik kantor</span></li>
+      <li><span class="auth-hero__ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 0 1 2-2h2l1.4-2h5.2L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg></span><span><b>Foto selfie bercap waktu</b>Jam, tanggal &amp; koordinat tercatat</span></li>
+      <li><span class="auth-hero__ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 20V10m7 10V4m7 16v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span><b>Laporan siap ekspor</b>Rekap kehadiran ke CSV, Excel &amp; PDF</span></li>
+    </ul>
+  </aside>
+
+  <!-- ============ KANAN: KARTU LOGIN ============ -->
+  <main id="main" class="auth-card" role="main">
+    <button type="button" class="install-pill install-pill--float" data-install-btn aria-label="Instal aplikasi di HP atau PC" title="Instal aplikasi"><span class="install-pill__ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5v11m0 0-4.2-4.2M12 14.5l4.2-4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15.5v1.8A2.7 2.7 0 0 0 7.2 20h9.6a2.7 2.7 0 0 0 2.7-2.7v-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="install-pill__txt">Instal</span></button>
+    <button id="theme-toggle" class="icon-btn theme-toggle-float" type="button" aria-label="Ganti tampilan terang/gelap">
+      <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <!-- ============ LOGIN KARYAWAN ============ -->
+    <div id="view-login">
+      <div class="auth-panel">
+      <div class="auth-brand">
+        <span class="auth-brand__mark" aria-hidden="true">
+          <img src="logo-192.png" alt="" class="auth-brand__mark-img" />
+        </span>
+        <div class="auth-brand__text">
+          <h1>PT. Digital PRG</h1>
+          <p>Sistem Absensi &amp; Manajemen Karyawan</p>
+        </div>
+      </div>
+
+      <div class="role-switch" role="group" aria-label="Pilih jenis akun">
+        <span class="role-switch__item is-active" aria-current="true"><svg class="rs-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M4.6 20c1-3.6 4-5.6 7.4-5.6s6.4 2 7.4 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Karyawan</span>
+        <button type="button" id="admin-access-link" class="role-switch__item"><svg class="rs-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.4" stroke="currentColor" stroke-width="1.8"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Admin HR</button>
+      </div>
+
+      <h2>Masuk ke akun Anda</h2>
+      <p class="auth-card__hint">Gunakan ID Karyawan dan kata sandi yang terdaftar.</p>
+
+      <div id="login-status" class="form-status" role="status" aria-live="polite" hidden></div>
+
+      <form id="login-form" novalidate>
+        <label for="login-username">ID Karyawan</label>
+        <div class="input-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6" stroke="currentColor" stroke-width="1.7"/><path d="M4.6 20c1-3.6 4-5.6 7.4-5.6s6.4 2 7.4 5.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input id="login-username" name="username" type="text" autocomplete="username" placeholder="ID Karyawan (contoh: LKN001)" required />
+        </div>
+        <span class="field-error" id="login-username-error" role="alert"></span>
+
+        <label for="login-secret">Kata Sandi</label>
+        <div class="pw-field input-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input id="login-secret" name="k_login" type="text" class="pw-mask" data-no-leak="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" inputmode="text" placeholder="Kata sandi" required />
+          <button type="button" class="pw-toggle" data-toggle-for="login-secret" aria-label="Tampilkan kata sandi"></button>
+        </div>
+        <span class="field-error" id="login-password-error" role="alert"></span>
+
+        <div class="auth-row">
+          <label class="check" for="login-remember"><input type="checkbox" id="login-remember" /><span class="check__box" aria-hidden="true"></span><span>Ingat saya</span></label>
+          <button type="button" class="link-btn" id="forgot-password-btn">Lupa Password?</button>
+        </div>
+        <p class="auth-forgot-note" id="forgot-password-note" hidden>Lupa kata sandi? Hubungi Admin HR untuk mengatur ulang kata sandi Anda.</p>
+
+        <button type="submit" class="btn btn--primary btn--block" id="login-submit-btn">
+          <span class="btn__ico" data-icon="logIn" data-icon-size="20"></span><span id="login-submit-label">Masuk</span>
+        </button>
+        <div class="auth-alt">
+          <a href="register.html" class="btn btn--outline" id="register-link"><span class="btn__ico" data-icon="userPlus" data-icon-size="18"></span>Daftar Akun</a>
+        <button type="button" class="btn btn--outline" id="demo-employee-btn"><span class="btn__ico" data-icon="gamepad" data-icon-size="18"></span>Akun Demo</button>
+        </div>
+      </form>
+      </div><!-- /auth-panel -->
+
+      <ul class="feat-tiles" aria-label="Fitur utama">
+        <li><span data-icon="pin" data-icon-size="26"></span><b>GPS &amp;<br>Geofence</b></li>
+        <li><span data-icon="camera" data-icon-size="26"></span><b>Foto<br>Absensi</b></li>
+        <li><span data-icon="barChart" data-icon-size="26"></span><b>Laporan<br>Excel/PDF</b></li>
+        <li><button type="button" data-install-btn aria-label="Instal aplikasi (PWA)"><span data-icon="phone" data-icon-size="26"></span><b>PWA<br>(Install App)</b></button></li>
+      </ul>
+      <p class="install-hint" data-install-hint hidden></p>
+
+      <div class="auth-security">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;margin-top:2px" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.7-7 10-4-1.3-7-5.4-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>Mode prototipe: data tersimpan di peramban perangkat ini saja. Jangan bagikan kata sandi kepada siapa pun.</span>
+      </div>
+
+      <p class="fine-print auth-demo-note">Demo — Karyawan: <b>LKN001</b> / <b>123456</b></p>
+      <p class="brand-credit auth-credit">website developer <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a> · <a href="https://www.instagram.com/benyoriki/" target="_blank" rel="noopener">@benyoriki</a></p>
+    </div>
+
+    <!-- ============ LOGIN ADMIN HR ============ -->
+    <div id="view-admin-login" hidden>
+      <div class="auth-panel">
+      <div class="auth-brand">
+        <span class="auth-brand__mark" aria-hidden="true">
+          <img src="logo-192.png" alt="" class="auth-brand__mark-img" />
+        </span>
+        <div class="auth-brand__text">
+          <h1>Admin HR</h1>
+          <p>Dashboard HRIS PT. Digital PRG</p>
+        </div>
+      </div>
+
+      <div class="role-switch" role="group" aria-label="Pilih jenis akun">
+        <button type="button" id="back-to-login-btn" class="role-switch__item" aria-label="Kembali ke login karyawan"><svg class="rs-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M4.6 20c1-3.6 4-5.6 7.4-5.6s6.4 2 7.4 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Karyawan</button>
+        <span class="role-switch__item is-active" aria-current="true"><svg class="rs-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.4" stroke="currentColor" stroke-width="1.8"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Admin HR</span>
+      </div>
+
+      <h2>Masuk sebagai Admin</h2>
+      <p class="auth-card__hint">Area ini hanya untuk admin HR. Masukkan kredensial admin untuk melanjutkan.</p>
+
+      <div id="admin-login-status" class="form-status" role="status" aria-live="polite" hidden></div>
+
+      <form id="admin-login-form" novalidate>
+        <label for="admin-username">Username Admin</label>
+        <div class="input-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.7-7 10-4-1.3-7-5.4-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <input id="admin-username" type="text" autocomplete="off" placeholder="admin" required />
+        </div>
+        <span class="field-error" id="admin-username-error" role="alert"></span>
+
+        <label for="admin-secret">Password Admin</label>
+        <div class="pw-field input-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input id="admin-secret" name="k_admin" type="text" class="pw-mask" data-no-leak="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Masukkan kata sandi admin" required />
+          <button type="button" class="pw-toggle" data-toggle-for="admin-secret" aria-label="Tampilkan kata sandi"></button>
+        </div>
+        <span class="field-error" id="admin-pin-error" role="alert"></span>
+
+        <button type="submit" class="btn btn--primary btn--block" id="admin-submit-btn"><span class="btn__ico" data-icon="logIn" data-icon-size="20"></span>Masuk sebagai Admin</button>
+        <button type="button" class="btn btn--outline btn--block" id="demo-admin-btn"><span class="btn__ico" data-icon="gamepad" data-icon-size="20"></span>Akun Demo Admin</button>
+      </form>
+      </div><!-- /auth-panel -->
+      <p class="fine-print auth-demo-note">Demo — Admin: <b>admin</b> / <b>admin123</b></p>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+<script src="config.js?v=52"></script>
+<script src="store.js?v=52"></script>
+<script src="demo-data.js?v=52"></script>
+<script src="ui-common.js?v=52"></script>
+<script src="modal.js?v=52"></script>
+<script src="auth.js?v=52"></script>
+<script src="ui-v42.js?v=52"></script>
+</body>
+</html>
