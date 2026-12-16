@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PT. DIGITAL PRG — ABSEN FOTO v51 "Neural Lens" (kamera + Mode Cantik + stempel jam/lokasi)
+   PT. DIGITAL PRG — ABSEN FOTO v52 "Neural Lens 2" (kamera + Mode Cantik + stempel jam/lokasi)
    ==========================================================================
    Dipakai saat Absen Masuk & Absen Pulang. Alur:
    1. Kamera dibuka langsung (getUserMedia) — TIDAK bisa memilih foto dari
@@ -20,7 +20,6 @@ const AttendancePhoto = (function () {
 
   const DB_NAME = "depoprg_photos";
   const STORE = "photos";
-  const MAX_EDGE = 1024;          // sisi terpanjang foto (px)
   const JPEG_QUALITY = 0.8;
   const MAX_PREVIEW_AGE_MS = 2 * 60 * 1000; // foto > 2 menit harus diulang
   const FONT = "'Plus Jakarta Sans','Inter','Segoe UI',Roboto,Arial,sans-serif";
@@ -198,163 +197,141 @@ const AttendancePhoto = (function () {
   }
 
   /**
-   * Template foto v48 "Glass HUD": panel kaca di bawah (jam, alamat, data GPS),
-   * lencana jenis absen berwarna, braket bidik di sudut, dan baris
-   * pengembang + kode verifikasi di dasar. Semua diukur dari sisi terpendek
-   * foto (u) sehingga rapi di potret maupun lanskap.
+   * Template foto v52 "Slim Glass": panel kaca RAMPING di dasar (± 24% tinggi foto, dulu ± 37%)
+   * supaya wajah & leher tetap terlihat. Isi sama: logo + nama, jam besar + detik, tanggal & hari,
+   * lencana jenis absen, alamat, koordinat + arah kompas, karyawan, akurasi GPS, jarak,
+   * pengembang + kode verifikasi. Tanpa header di atas (area atas dipakai UI kamera).
+   * Semua diukur dari u (skala) sehingga rapi di berbagai ukuran. Mengembalikan posisi atas
+   * panel (0–1) agar UI bisa menaruh kontrol tepat di atasnya.
    */
   function drawStamp(ctx, w, h, d) {
     const u = Math.min(w / 720, h / 960);
-    const pad = 26 * u;
+    const pad = 22 * u, ip = 20 * u, px = pad, pw = w - pad * 2, innerW = pw - ip * 2;
     const now = d.now;
     const checkIn = d.type === "check-in";
     const accent = checkIn ? "#2DD4BF" : "#FBBF24";
-    ctx.textBaseline = "alphabetic";
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
 
-    // Gradasi atas tipis supaya header terbaca di latar terang.
-    let g = ctx.createLinearGradient(0, 0, 0, 190 * u);
-    g.addColorStop(0, "rgba(4,8,28,.62)"); g.addColorStop(1, "rgba(4,8,28,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, 190 * u);
+    ctx.font = "600 " + (21 * u) + "px " + FONT;
+    const addrText = d.address || (d.addressPending ? "Mencari alamat…" : "Alamat tidak tersedia (tanpa koneksi internet)");
+    const addrLines = wrapLines(ctx, addrText, innerW - 30 * u, 2);
+    const ls = 34 * u, headH = ls + 6 * u + 70 * u, addrLH = 27 * u, coordH = 24 * u, statH = 50 * u, footH = 32 * u;
+    const ph = ip + headH + 6 * u + addrLines.length * addrLH + coordH + 8 * u + statH + footH;
+    const py = h - pad - ph;
 
-    // Braket bidik di keempat sudut.
-    const inset = 12 * u, bl = 30 * u;
-    ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 3.5 * u; ctx.lineCap = "round";
-    [[inset, inset, 1, 1], [w - inset, inset, -1, 1], [inset, h - inset, 1, -1], [w - inset, h - inset, -1, -1]].forEach((c) => {
-      ctx.beginPath(); ctx.moveTo(c[0], c[1] + bl * c[3]); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0] + bl * c[2], c[1]); ctx.stroke();
-    });
+    // Panel kaca
+    let g = ctx.createLinearGradient(0, py, 0, py + ph);
+    g.addColorStop(0, "rgba(8,14,44,.58)"); g.addColorStop(1, "rgba(5,9,30,.84)");
+    ctx.fillStyle = g; roundRect(ctx, px, py, pw, ph, 26 * u); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 1.5 * u; roundRect(ctx, px, py, pw, ph, 26 * u); ctx.stroke();
+    g = ctx.createLinearGradient(px + 26 * u, 0, px + pw * 0.55, 0);
+    g.addColorStop(0, accent); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(px + 26 * u, py, pw * 0.55 - 26 * u, 3.5 * u);
 
-    // --- Header kiri: logo + nama
-    const ls = 60 * u, hx = pad + 4 * u, hy = pad + 8 * u;
-    ctx.fillStyle = "#fff"; roundRect(ctx, hx, hy, ls, ls, 17 * u); ctx.fill();
+    // Kiri atas: logo + nama
+    const lx = px + ip, ly = py + ip;
+    ctx.fillStyle = "#fff"; roundRect(ctx, lx, ly, ls, ls, 10 * u); ctx.fill();
     if (logoImg && logoImg.complete && logoImg.naturalWidth) {
-      ctx.save(); roundRect(ctx, hx, hy, ls, ls, 17 * u); ctx.clip(); ctx.drawImage(logoImg, hx, hy, ls, ls); ctx.restore();
+      ctx.save(); roundRect(ctx, lx, ly, ls, ls, 10 * u); ctx.clip(); ctx.drawImage(logoImg, lx, ly, ls, ls); ctx.restore();
     }
-    ctx.fillStyle = "#fff"; ctx.font = "800 " + (30 * u) + "px " + FONT;
-    ctx.fillText("PT. Digital PRG", hx + ls + 14 * u, hy + 27 * u);
-    ctx.font = "600 " + (20 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.78)";
-    ctx.fillText("Absensi Digital", hx + ls + 14 * u, hy + 52 * u);
+    ctx.fillStyle = "#fff"; ctx.font = "800 " + (22 * u) + "px " + FONT;
+    ctx.fillText("PT. Digital PRG", lx + ls + 10 * u, ly + 15 * u);
+    ctx.font = "600 " + (14 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.7)";
+    ctx.fillText("Absensi Digital", lx + ls + 10 * u, ly + 31 * u);
 
-    // --- Header kanan: lencana (hijau-teal = masuk, amber = pulang)
+    // Kanan atas: lencana, tanggal, hari
     const badge = checkIn ? "MASUK" : "PULANG";
-    ctx.font = "800 " + (22 * u) + "px " + FONT;
-    const bw = ctx.measureText(badge).width + 62 * u, bh = 44 * u;
-    const bx = w - pad - 4 * u - bw, by = hy + 8 * u;
+    ctx.font = "800 " + (18 * u) + "px " + FONT;
+    const bw = ctx.measureText(badge).width + 46 * u, bh = 34 * u, bx = px + pw - ip - bw, by = ly;
     g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
     g.addColorStop(0, checkIn ? "#14B8A6" : "#F59E0B"); g.addColorStop(1, checkIn ? "#22C55E" : "#FB923C");
     ctx.fillStyle = g; roundRect(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx + 24 * u, by + bh / 2, 6 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx + 18 * u, by + bh / 2, 5 * u, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = checkIn ? "#042F2E" : "#3B1D00";
-    ctx.fillText(badge, bx + 40 * u, by + bh / 2 + 8 * u);
+    ctx.fillText(badge, bx + 30 * u, by + bh / 2 + 6.5 * u);
 
-    // --- Panel kaca bawah (dihitung dari bawah ke atas)
-    const px = pad, pw = w - pad * 2, ip = 22 * u;       // ip = padding dalam
-    const innerW = pw - ip * 2;
-    const footH = 44 * u, statH = 62 * u, addrLH = 33 * u, coordH = 32 * u, timeH = 96 * u;
-    ctx.font = "600 " + (26 * u) + "px " + FONT;
-    const addrText = d.address || (d.addressPending ? "Mencari alamat…" : "Alamat tidak tersedia (tanpa koneksi internet)");
-    const addrLines = wrapLines(ctx, addrText, innerW - 34 * u, 2);
-    const ph = ip + timeH + 10 * u + addrLines.length * addrLH + coordH + 12 * u + statH + 10 * u + footH;
-    const py = h - pad - ph;
-    g = ctx.createLinearGradient(0, py, 0, py + ph);
-    g.addColorStop(0, "rgba(8,14,44,.66)"); g.addColorStop(1, "rgba(5,9,30,.86)");
-    ctx.fillStyle = g; roundRect(ctx, px, py, pw, ph, 28 * u); ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 1.5 * u; roundRect(ctx, px, py, pw, ph, 28 * u); ctx.stroke();
-    // garis aksen di tepi atas panel
-    g = ctx.createLinearGradient(px + 28 * u, 0, px + pw * 0.5, 0);
-    g.addColorStop(0, accent); g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g; ctx.fillRect(px + 28 * u, py, pw * 0.5 - 28 * u, 3.5 * u);
-
-    // Jam besar + detik kecil | tanggal & hari rata kanan
-    let y = py + ip;
+    // Jam besar + detik
     const timeStr = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
-    const tf = 100 * u;
+    const tf = 78 * u, tBase = ly + ls + 6 * u + tf * 0.8;
     ctx.font = "800 " + tf + "px " + FONT; ctx.fillStyle = "#fff";
     const tw = ctx.measureText(timeStr).width;
-    const tBase = y + tf * 0.80;
-    ctx.fillText(timeStr, px + ip, tBase);
-    ctx.font = "700 " + (38 * u) + "px " + FONT; ctx.fillStyle = accent;
+    ctx.fillText(timeStr, lx, tBase);
+    ctx.font = "700 " + (30 * u) + "px " + FONT; ctx.fillStyle = accent;
     const secStr = ":" + pad2(now.getSeconds());
-    ctx.fillText(secStr, px + ip + tw + 4 * u, tBase);
+    ctx.fillText(secStr, lx + tw + 4 * u, tBase);
     const secW = ctx.measureText(secStr).width;
-    let df = 30 * u;
+    let df = 24 * u;
     const dateStr = now.getDate() + " " + MONTHS[now.getMonth()] + " " + now.getFullYear();
     ctx.font = "800 " + df + "px " + FONT;
-    const room = innerW - tw - secW - 24 * u;
-    while (ctx.measureText(dateStr).width > room && df > 18 * u) { df -= 1 * u; ctx.font = "800 " + df + "px " + FONT; }
+    const room = innerW - tw - secW - 20 * u;
+    while (ctx.measureText(dateStr).width > room && df > 15 * u) { df -= 1 * u; ctx.font = "800 " + df + "px " + FONT; }
     ctx.textAlign = "right"; ctx.fillStyle = "#fff";
-    ctx.fillText(dateStr, px + pw - ip, tBase - 30 * u);
-    ctx.font = "600 " + (26 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.8)";
-    ctx.fillText(DAYS[now.getDay()], px + pw - ip, tBase - 0 * u);
+    ctx.fillText(dateStr, px + pw - ip, tBase - 26 * u);
+    ctx.font = "600 " + (21 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.8)";
+    ctx.fillText(DAYS[now.getDay()], px + pw - ip, tBase);
     ctx.textAlign = "left";
-    y += timeH + 10 * u;
 
     // Alamat dengan pin
-    drawPin(ctx, px + ip + 11 * u, y + 5 * u, 26 * u, accent);
-    ctx.font = "600 " + (26 * u) + "px " + FONT; ctx.fillStyle = "#fff";
-    addrLines.forEach((t, i) => ctx.fillText(t, px + ip + 34 * u, y + 25 * u + i * addrLH));
+    let y = py + ip + headH + 6 * u;
+    drawPin(ctx, px + ip + 9 * u, y + 4 * u, 22 * u, accent);
+    ctx.font = "600 " + (21 * u) + "px " + FONT; ctx.fillStyle = "#fff";
+    addrLines.forEach((t, i) => ctx.fillText(t, px + ip + 30 * u, y + 20 * u + i * addrLH));
     y += addrLines.length * addrLH;
     // Koordinat + arah kompas
-    ctx.font = "500 " + (21 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.72)";
+    ctx.font = "500 " + (17 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.7)";
     const hd = headingText(d.heading);
-    ctx.fillText(fitText(ctx, formatCoord(d.lat, d.lon) + (hd !== "—" ? "  ·  Arah " + hd : ""), innerW - 34 * u), px + ip + 34 * u, y + 24 * u);
-    y += coordH + 12 * u;
+    ctx.fillText(fitText(ctx, formatCoord(d.lat, d.lon) + (hd !== "—" ? "  ·  Arah " + hd : ""), innerW - 30 * u), px + ip + 30 * u, y + 18 * u);
+    y += coordH + 8 * u;
 
-    // Tiga sel data: Karyawan | Akurasi GPS | Jarak
+    // Tiga sel data
     ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 1.5 * u;
-    ctx.beginPath(); ctx.moveTo(px + ip, y - 6 * u); ctx.lineTo(px + pw - ip, y - 6 * u); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px + ip, y - 4 * u); ctx.lineTo(px + pw - ip, y - 4 * u); ctx.stroke();
     const cols = [innerW * 0.42, innerW * 0.30, innerW * 0.28];
     let cx = px + ip;
     const accTxt = "±" + Math.round(d.accuracy || 0) + " m";
     const distTxt = d.distance.toFixed(1) + " m";
-    const cells = [
-      ["Karyawan" + (d.userId ? " · " + d.userId : ""), d.name],
-      ["Akurasi GPS", accTxt],
-      ["Jarak ke titik", distTxt]
-    ];
+    const cells = [["Karyawan" + (d.userId ? " · " + d.userId : ""), d.name], ["Akurasi GPS", accTxt], ["Jarak ke titik", distTxt]];
     cells.forEach((c, i) => {
-      const cwid = cols[i] - 10 * u;
-      ctx.font = "600 " + (17 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.58)";
-      ctx.fillText(fitText(ctx, c[0], cwid), cx, y + 18 * u);
+      const cwid = cols[i] - 8 * u;
+      ctx.font = "600 " + (14 * u) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.58)";
+      ctx.fillText(fitText(ctx, c[0], cwid), cx, y + 15 * u);
       let off = 0;
-      if (i === 1) off = drawSignal(ctx, cx, y + 52 * u, u, d.accuracy) + 6 * u;
-      ctx.font = "800 " + (26 * u) + "px " + FONT; ctx.fillStyle = "#fff";
-      ctx.fillText(fitText(ctx, c[1], cwid - off), cx + off, y + 50 * u);
+      if (i === 1) off = drawSignal(ctx, cx, y + 42 * u, u * 0.85, d.accuracy) + 5 * u;
+      ctx.font = "800 " + (22 * u) + "px " + FONT; ctx.fillStyle = "#fff";
+      ctx.fillText(fitText(ctx, c[1], cwid - off), cx + off, y + 40 * u);
       cx += cols[i];
     });
-    y += statH + 10 * u;
+    y += statH;
 
     // Footer: pengembang (kiri) + kode verifikasi (kanan)
     ctx.strokeStyle = "rgba(255,255,255,.16)";
     ctx.beginPath(); ctx.moveTo(px + ip, y); ctx.lineTo(px + pw - ip, y); ctx.stroke();
-    const fb = y + 29 * u;
-    ctx.font = "800 " + (19 * u) + "px " + FONT;
-    const codeStr = "✓ " + d.code;
-    const codeW = ctx.measureText(codeStr).width;
+    const fb = y + 22 * u;
+    ctx.font = "800 " + (15 * u) + "px " + FONT;
+    const codeStr = "✓ " + d.code, codeW = ctx.measureText(codeStr).width;
     ctx.textAlign = "right"; ctx.fillStyle = "#34D399";
     ctx.fillText(codeStr, px + pw - ip, fb);
     ctx.textAlign = "left";
-    let fs = 19 * u;
-    const lead = "Website & Sistem Developer ", site = "benyoriki.com";
-    const maxF = innerW - codeW - 18 * u;
+    let fs = 15 * u;
+    const lead = "Website & Sistem Developer ", site = "benyoriki.com", maxF = innerW - codeW - 14 * u;
     ctx.font = "600 " + fs + "px " + FONT;
-    while (fs > 12 * u && ctx.measureText(lead).width + (ctx.font = "800 " + fs + "px " + FONT, ctx.measureText(site).width) > maxF) { fs -= 1 * u; ctx.font = "600 " + fs + "px " + FONT; }
+    while (fs > 10 * u && ctx.measureText(lead).width + (ctx.font = "800 " + fs + "px " + FONT, ctx.measureText(site).width) > maxF) { fs -= 1 * u; ctx.font = "600 " + fs + "px " + FONT; }
     ctx.font = "600 " + fs + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.68)";
     ctx.fillText(lead, px + ip, fb);
     const lw = ctx.measureText(lead).width;
     ctx.font = "800 " + fs + "px " + FONT; ctx.fillStyle = "#FFC45E";
     ctx.fillText(site, px + ip + lw, fb);
+    return { top: py / h };
   }
 
-  /* ---------------------------- Mode Cantik (v51) ----------------------------
-     Filter kulit real-time ala kamera sosial media, 100% di kanvas 2D (tanpa
-     library, tanpa unggah ke server). TIDAK mengubah bentuk wajah — hanya:
-       • haluskan kulit (blend versi blur ke area kulit, tekstur tetap ada)
-       • cerahkan, hangatkan & semburat pipi (lapisan 'screen' / 'soft-light')
-       • glow lembut (bloom tipis)
-     Area kulit dideteksi lewat warna (YCbCr) pada gambar mini 96×128, lalu
-     dihaluskan tepinya. Bila browser punya FaceDetector, area dibatasi ke
-     sekitar wajah supaya dinding/tangan berwarna kulit tidak ikut diproses.
-     Efek ikut tertulis di foto hasil (kanvas yang sama dengan stempel).
+  /* ---------------------------- Mode Cantik (v52) ----------------------------
+     Filter kulit real-time ala kamera sosial media. TIDAK mengubah bentuk wajah:
+       • haluskan kulit (bilateral: tepi mata/bibir/rambut tetap tajam)
+       • cerahkan, hangatkan, semburat pipi, glow tipis
+       • auto-exposure ringan saat cahaya redup
+     Jalur utama = shader WebGL (mengikuti fps kamera, hemat baterai). Bila WebGL
+     tidak ada, jatuh otomatis ke jalur kanvas 2D (lebih berat, fps diturunkan).
+     Semua di perangkat — tidak ada unggahan ke server.
      -------------------------------------------------------------------------- */
   const BEAUTY_KEY = "att_beauty_v51";
   const PRESETS = [
@@ -365,15 +342,18 @@ const AttendancePhoto = (function () {
     { id: "warm",      label: "Hangat",   sm: 0.45, br: 0.26, wm: 0.60, bl: 0.25, gl: 0.25 }
   ];
   const BEAUTY_DEFAULT = { on: true, preset: "natural", level: 60 };
+  const CW = 720, CH = 1280;   // ukuran foto hasil (9:16)
+  const PW = 576, PH = 1024;   // ukuran preview WebGL (lebih hemat GPU)
 
   function loadBeautyPrefs() {
     try {
       const o = JSON.parse(localStorage.getItem(BEAUTY_KEY) || "null");
       if (o && typeof o === "object") {
+        const lv = Number(o.level);
         return {
           on: o.on !== false,
           preset: PRESETS.some((p) => p.id === o.preset) ? o.preset : BEAUTY_DEFAULT.preset,
-          level: Math.max(0, Math.min(100, Number(o.level))) || (o.level === 0 ? 0 : BEAUTY_DEFAULT.level)
+          level: isNaN(lv) ? BEAUTY_DEFAULT.level : Math.max(0, Math.min(100, lv))
         };
       }
     } catch (e) { /* storage bisa diblokir */ }
@@ -389,38 +369,138 @@ const AttendancePhoto = (function () {
     return { sm: cap(p.sm, 0.82), br: cap(p.br, 0.8), wm: cap(p.wm, 0.8), bl: cap(p.bl, 0.8), gl: cap(p.gl, 0.9) };
   }
 
-  function createBeauty() {
-    const W = 96, H = 128;
+  /** Peluang piksel = kulit (YCbCr, 0–1). Dipakai pelacak wajah & jalur 2D. */
+  function skinProb(r, g, b) {
+    const Y = 0.299 * r + 0.587 * g + 0.114 * b;
+    const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+    const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+    const dx = (cb - 106) / 24, dy = (cr - 152) / 22, dd = dx * dx + dy * dy;
+    let a = dd <= 0.55 ? 1 : dd >= 1.35 ? 0 : 1 - (dd - 0.55) / 0.8;
+    if (a > 0) {
+      if (Y < 40) a *= Math.max(0, (Y - 22) / 18);
+      else if (Y > 240) a *= Math.max(0, (250 - Y) / 10);
+      const rg = (r - g + 4) / 12; if (rg < 1) a *= rg < 0 ? 0 : rg;
+    }
+    return a;
+  }
+
+  /* ---------------------------- Shader WebGL ---------------------------- */
+  const VERT = "attribute vec2 aPos;varying vec2 vUv;void main(){vUv=vec2(aPos.x*.5+.5,.5-aPos.y*.5);gl_Position=vec4(aPos,0.,1.);}";
+  const FRAG = [
+    "#ifdef GL_FRAGMENT_PRECISION_HIGH", "precision highp float;", "#else", "precision mediump float;", "#endif",
+    "varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uScale,uPx;",
+    "uniform float uMirror,uR,uFloor,uEV,uGl;uniform vec4 uFace,uA;",
+    "vec3 tx(vec2 o){vec2 u=o;if(uMirror>.5)u.x=1.-u.x;return texture2D(uTex,(u-.5)*uScale+.5).rgb;}",
+    "float skin(vec3 c){float Y=dot(c,vec3(.299,.587,.114));",
+    " float cb=.5-.168736*c.r-.331264*c.g+.5*c.b,cr=.5+.5*c.r-.418688*c.g-.081312*c.b;",
+    " float dx=(cb-.4157)/.0941,dy=(cr-.5961)/.0863,dd=dx*dx+dy*dy;",
+    " float a=1.-smoothstep(.55,1.35,dd);",
+    " a*=smoothstep(.086,.157,Y)*(1.-smoothstep(.941,.98,Y));",
+    " a*=clamp(((c.r-c.g)*255.+4.)/12.,0.,1.);return a;}",
+    "vec3 softl(vec3 b,vec3 s){vec3 d=mix(sqrt(b),((16.*b-12.)*b+4.)*b,step(b,vec3(.25)));",
+    " return mix(b-(1.-2.*s)*b*(1.-b),b+(2.*s-1.)*(d-b),step(.5,s));}",
+    "void main(){",
+    " vec3 c0=tx(vUv);float sk=skin(c0);",
+    " vec2 q=(vUv-uFace.xy)/uFace.zw;float fw=max(uFloor,1.-smoothstep(1.,2.2,dot(q,q)));",
+    " float m=sk*fw;vec3 o=c0;",
+    " if(uA.x>.001&&m>.01){vec3 acc=c0;float ws=1.;",
+    "  for(int i=0;i<14;i++){float fi=float(i);float a=fi*2.39996;float r=sqrt((fi+.5)/14.)*uR;",
+    "   vec3 s=tx(vUv+vec2(cos(a),sin(a))*r*uPx);vec3 dc=s-c0;",
+    "   float w=exp(-dot(dc,dc)/.02)*(1.-.5*r/uR);acc+=s*w;ws+=w;}",
+    "  o=mix(c0,acc/ws,clamp(uA.x*m*1.15,0.,.9));}",
+    " if(uA.y>.001)o=1.-(1.-o)*(1.-vec3(1.,.925,.886)*uA.y*.30*m);",
+    " if(uA.z>.001)o=mix(o,softl(o,vec3(1.,.769,.588)),uA.z*.55*m);",
+    " if(uA.w>.001)o=mix(o,softl(o,vec3(1.,.36,.51)),uA.w*.5*m);",
+    " if(uGl>.001){vec3 g=vec3(0.);",
+    "  for(int j=0;j<8;j++){float fj=float(j);float a=fj*.7854+.3;",
+    "   g+=tx(vUv+vec2(cos(a),sin(a))*uR*2.4*uPx);}",
+    "  g/=8.;o=1.-(1.-o)*(1.-g*uGl*.13);}",
+    " o*=exp2(uEV);o=pow(max(o,vec3(0.)),vec3(1./(1.+uEV*.35)));",
+    " o=mix(o,o*o*(3.-2.*o),.12);",
+    " gl_FragColor=vec4(o,1.);}"
+  ].join("\n");
+
+  function createGL(canvas) {
+    let gl = null;
+    try {
+      gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
+    } catch (e) { gl = null; }
+    if (!gl) return null;
+    const sh = (type, src) => {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    };
+    const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return null;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const U = {};
+    ["uTex", "uScale", "uPx", "uMirror", "uR", "uFloor", "uEV", "uGl", "uFace", "uA"].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform1i(U.uTex, 0);
+
+    /** o: { video, mirror, face:{cx,cy,w,h}|null, p:{sm,br,wm,bl,gl}|null, ev } */
+    function render(o) {
+      const w = canvas.width, h = canvas.height, v = o.video, vw = v.videoWidth, vh = v.videoHeight;
+      gl.viewport(0, 0, w, h);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+      const sc = Math.max(w / vw, h / vh);
+      gl.uniform2f(U.uScale, (w / sc) / vw, (h / sc) / vh);
+      gl.uniform2f(U.uPx, 1 / w, 1 / h);
+      gl.uniform1f(U.uMirror, o.mirror ? 1 : 0);
+      gl.uniform1f(U.uR, w * 0.0095);
+      const f = o.face;
+      if (f) {
+        gl.uniform4f(U.uFace, o.mirror ? 1 - f.cx : f.cx, f.cy, Math.max(0.12, f.w * 0.85), Math.max(0.15, f.h * 0.95));
+        gl.uniform1f(U.uFloor, 0);
+      } else {
+        gl.uniform4f(U.uFace, 0.5, 0.40, 0.6, 0.62); gl.uniform1f(U.uFloor, 0.3);
+      }
+      const p = o.p;
+      gl.uniform4f(U.uA, p ? p.sm : 0, p ? p.br : 0, p ? p.wm : 0, p ? p.bl : 0);
+      gl.uniform1f(U.uGl, p ? p.gl : 0);
+      gl.uniform1f(U.uEV, o.ev || 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    return { render, lost: () => gl.isContextLost() };
+  }
+
+  /* ---------------------------- Jalur 2D (cadangan) ---------------------------- */
+  function createBeauty(cw, ch) {
+    const W = Math.round(cw / 8), H = Math.round(ch / 8);
     const mk = (w, h, read) => {
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const x = c.getContext("2d", read ? { willReadFrequently: true } : undefined);
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
       return { c, x };
     };
-    // Turun skala bertahap (maks 2× per langkah) supaya hasilnya rata-rata, bukan loncat piksel.
-    const half = mk(384, 512), quarter = mk(192, 256), tiny = mk(W, H, true);
-    const mask = mk(W, H), soft = mk(192, 256), tone = mk(W, H);
+    const half = mk(cw / 2, ch / 2), quarter = mk(cw / 4, ch / 4), tiny = mk(W, H, true);
+    const mask = mk(W, H), soft = mk(cw / 4, ch / 4), tone = mk(W, H);
     const md = mask.x.createImageData(W, H);
     for (let i = 0; i < md.data.length; i += 4) { md.data[i] = md.data[i + 1] = md.data[i + 2] = 255; }
 
     function buildMask(px, face) {
       const d = md.data;
-      // Tanpa deteksi wajah: pakai "prior" selfie (wajah umumnya di tengah-atas) — area luar tetap
-      // diproses tipis (floor) supaya leher/tangan tidak beda warna, tetapi dinding di tepi tidak ikut kabur.
-      let rx = 0.6, ry = 0.62, fcx = 0.5, fcy = 0.42, floor = 0.3;
+      let rx = 0.6, ry = 0.62, fcx = 0.5, fcy = 0.4, floor = 0.3;
       if (face) { rx = Math.max(0.12, face.w * 0.85); ry = Math.max(0.15, face.h * 0.95); fcx = face.cx; fcy = face.cy; floor = 0; }
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
-          const i = (y * W + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
-          const Y = 0.299 * r + 0.587 * g + 0.114 * b;
-          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
-          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
-          const dx = (cb - 106) / 24, dy = (cr - 152) / 22, dd = dx * dx + dy * dy;
-          let a = dd <= 0.55 ? 1 : dd >= 1.35 ? 0 : 1 - (dd - 0.55) / 0.8;
+          const i = (y * W + x) * 4;
+          let a = skinProb(px[i], px[i + 1], px[i + 2]);
           if (a > 0) {
-            if (Y < 40) a *= Math.max(0, (Y - 22) / 18);
-            else if (Y > 240) a *= Math.max(0, (250 - Y) / 10);
-            const rg = (r - g + 4) / 12; if (rg < 1) a *= rg < 0 ? 0 : rg;
             const ex = (x / W - fcx) / rx, ey = (y / H - fcy) / ry, fd = ex * ex + ey * ey;
             a *= fd <= 1 ? 1 : Math.max(floor, fd >= 2.2 ? 0 : 1 - (fd - 1) / 1.2);
           }
@@ -429,8 +509,7 @@ const AttendancePhoto = (function () {
       }
       mask.x.putImageData(md, 0, 0);
     }
-
-    function toneLayer(main, cw, ch, color, op, alpha) {
+    function toneLayer(main, color, op, alpha) {
       if (alpha <= 0.004) return;
       const t = tone.x;
       t.globalCompositeOperation = "source-over"; t.clearRect(0, 0, W, H);
@@ -440,34 +519,92 @@ const AttendancePhoto = (function () {
       main.globalCompositeOperation = op; main.globalAlpha = alpha;
       main.drawImage(tone.c, 0, 0, cw, ch);
     }
-
-    /** main = konteks kanvas 768×1024 yang sudah berisi frame video (tanpa stempel). */
-    function apply(main, cw, ch, p, face) {
-      half.x.drawImage(main.canvas, 0, 0, 384, 512);
-      quarter.x.drawImage(half.c, 0, 0, 192, 256);
+    function apply(main, p, face) {
+      half.x.drawImage(main.canvas, 0, 0, cw / 2, ch / 2);
+      quarter.x.drawImage(half.c, 0, 0, cw / 4, ch / 4);
       tiny.x.drawImage(quarter.c, 0, 0, W, H);
       buildMask(tiny.x.getImageData(0, 0, W, H).data, face);
-
       main.save();
-      // 1) Haluskan kulit: versi blur, hanya di area kulit, dicampur sebagian (tekstur tetap terlihat).
       if (p.sm > 0.01) {
         const s = soft.x;
-        s.globalCompositeOperation = "source-over"; s.globalAlpha = 1; s.clearRect(0, 0, 192, 256);
+        s.globalCompositeOperation = "source-over"; s.globalAlpha = 1; s.clearRect(0, 0, cw / 4, ch / 4);
         s.drawImage(quarter.c, 0, 0);
-        if (p.sm > 0.5) { s.globalAlpha = Math.min(0.5, (p.sm - 0.5) * 1.8); s.drawImage(tiny.c, 0, 0, 192, 256); s.globalAlpha = 1; }
-        s.globalCompositeOperation = "destination-in"; s.drawImage(mask.c, 0, 0, 192, 256);
+        if (p.sm > 0.5) { s.globalAlpha = Math.min(0.5, (p.sm - 0.5) * 1.8); s.drawImage(tiny.c, 0, 0, cw / 4, ch / 4); s.globalAlpha = 1; }
+        s.globalCompositeOperation = "destination-in"; s.drawImage(mask.c, 0, 0, cw / 4, ch / 4);
         s.globalCompositeOperation = "source-over";
         main.globalAlpha = p.sm; main.drawImage(soft.c, 0, 0, cw, ch);
       }
-      // 2) Cerah, hangat, semburat pipi (lapisan warna bermasker kulit).
-      toneLayer(main, cw, ch, "rgb(255,236,226)", "screen", p.br * 0.30);
-      toneLayer(main, cw, ch, "rgb(255,196,150)", "soft-light", p.wm * 0.55);
-      toneLayer(main, cw, ch, "rgb(255,92,130)", "soft-light", p.bl * 0.50);
-      // 3) Glow lembut: bloom tipis dari versi blur seluruh frame.
+      toneLayer(main, "rgb(255,236,226)", "screen", p.br * 0.30);
+      toneLayer(main, "rgb(255,196,150)", "soft-light", p.wm * 0.55);
+      toneLayer(main, "rgb(255,92,130)", "soft-light", p.bl * 0.50);
       if (p.gl > 0.01) { main.globalCompositeOperation = "screen"; main.globalAlpha = p.gl * 0.13; main.drawImage(quarter.c, 0, 0, cw, ch); }
       main.restore();
     }
     return { apply };
+  }
+
+  /* ---------------------------- Pelacak wajah (tanpa FaceDetector) ----------------------------
+     Mean-shift pada peta kulit 36×64 (≈2.300 piksel) ±5×/detik: murah, jalan di semua browser.
+     Menghasilkan pusat & ukuran wajah (untuk bingkai HUD + area filter) serta kecerahan
+     rata-rata (untuk indikator cahaya & auto-exposure). Ini pelacak posisi berbasis warna,
+     bukan pengenal identitas.
+     -------------------------------------------------------------------------- */
+  function createTracker() {
+    const W = 36, H = 64, N = W * H;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    const s = new Float32Array(N), yl = new Float32Array(N), lab = new Int16Array(N), stack = new Int16Array(N);
+    let prev = null;
+    function step(video) {
+      const vw = video.videoWidth, vh = video.videoHeight, sc = Math.max(W / vw, H / vh), sw = W / sc, sh = H / sc;
+      x.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H);
+      const d = x.getImageData(0, 0, W, H).data;
+      let lumSum = 0;
+      for (let i = 0; i < N; i++) {
+        const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+        yl[i] = 0.299 * r + 0.587 * g + 0.114 * b; lumSum += yl[i];
+        s[i] = skinProb(r, g, b); lab[i] = 0;
+      }
+      const lum = lumSum / N;
+      // Komponen terhubung dari peta kulit (>0.45); pilih yang terbesar & paling dekat posisi selfie wajar.
+      const px = prev ? prev.cx : 0.5, py = prev ? prev.cy : 0.4;
+      let best = null, bestScore = 0, id = 0;
+      for (let i0 = 0; i0 < N; i0++) {
+        if (lab[i0] || s[i0] <= 0.45) continue;
+        id++; let sp = 0, cnt = 0, sx = 0, sy = 0, minY = H, maxY = 0; stack[sp++] = i0; lab[i0] = id;
+        const pts = [];
+        while (sp) {
+          const i = stack[--sp], yy = (i / W) | 0, xx = i - yy * W;
+          pts.push(i); cnt++; sx += xx; sy += yy; if (yy < minY) minY = yy; if (yy > maxY) maxY = yy;
+          if (xx > 0 && !lab[i - 1] && s[i - 1] > 0.45) { lab[i - 1] = id; stack[sp++] = i - 1; }
+          if (xx < W - 1 && !lab[i + 1] && s[i + 1] > 0.45) { lab[i + 1] = id; stack[sp++] = i + 1; }
+          if (yy > 0 && !lab[i - W] && s[i - W] > 0.45) { lab[i - W] = id; stack[sp++] = i - W; }
+          if (yy < H - 1 && !lab[i + W] && s[i + W] > 0.45) { lab[i + W] = id; stack[sp++] = i + W; }
+        }
+        if (cnt < 30) continue;
+        const cx = sx / cnt / W, cy = sy / cnt / H;
+        let pri = Math.exp(-(Math.pow((cx - px) / 0.35, 2) + Math.pow((cy - py) / 0.3, 2)));
+        if (maxY > H * 0.97 && minY > H * 0.55) pri *= 0.3;     // blob di dasar layar = baju/tangan, bukan wajah
+        const score = cnt * pri;
+        if (score > bestScore) { bestScore = score; best = { pts, cx, cy }; }
+      }
+      if (!best || bestScore < 20) { prev = null; return { lum, lumFace: null, face: null }; }
+      // Ukuran dari persentil 3–97 sumbu x (tahan noise) dan tepi atas persentil 3.
+      const xs = new Uint16Array(W), ys = new Uint16Array(H);
+      best.pts.forEach((i) => { const yy = (i / W) | 0; xs[i - yy * W]++; ys[yy]++; });
+      const pct = (arr, q) => { let acc = 0; const tot = best.pts.length; for (let k = 0; k < arr.length; k++) { acc += arr[k]; if (acc >= tot * q) return k; } return arr.length - 1; };
+      const x0 = pct(xs, 0.03) / W, x1 = (pct(xs, 0.97) + 1) / W, y0 = pct(ys, 0.03) / H;
+      const fw = Math.max(0.2, Math.min(0.62, (x1 - x0) * 0.8)), fh = fw * 0.66;
+      const face = { cx: (x0 + x1) / 2, cy: y0 + fh * 0.72, w: fw, h: fh };
+      // Kecerahan area wajah (untuk auto-exposure)
+      let ls = 0, ln = 0;
+      const ya = Math.max(0, Math.floor((face.cy - fh / 2) * H)), yb = Math.min(H - 1, Math.ceil((face.cy + fh / 2) * H));
+      const xa = Math.max(0, Math.floor((face.cx - fw / 2) * W)), xb = Math.min(W - 1, Math.ceil((face.cx + fw / 2) * W));
+      for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) { ls += yl[yy * W + xx]; ln++; }
+      prev = { cx: best.cx, cy: best.cy };
+      return { lum, lumFace: ln ? ls / ln : lum, face };
+    }
+    return { step };
   }
 
   /* ---------------------------- Kamera ---------------------------- */
@@ -479,136 +616,144 @@ const AttendancePhoto = (function () {
     return "Kamera tidak dapat dibuka. Pastikan halaman dibuka lewat HTTPS dan izin kamera aktif.";
   }
 
-  const svg = (d, extra) => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || "") + ">" + d + "</svg>";
-  const CHIP_GPS = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
-  const CHIP_PIN = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>';
-  const CHIP_SUN = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const svg = (d, s) => '<svg viewBox="0 0 24 24" width="' + (s || 22) + '" height="' + (s || 22) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+  const CHIP_GPS = svg('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>', 12);
+  const CHIP_PIN = svg('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/>', 12);
+  const CHIP_SUN = svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', 12);
   const ICO_BACK = svg('<path d="m15 5-7 7 7 7"/>');
   const ICO_FLIP = svg('<path d="M20 7h-9a5 5 0 0 0-5 5v1"/><path d="m17 4 3 3-3 3"/><path d="M4 17h9a5 5 0 0 0 5-5v-1"/><path d="m7 20-3-3 3-3"/>');
   const ICO_TIMER = svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5"/><path d="M9.5 2.5h5"/>');
-  const ICO_BOLT = svg('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>');
-  const ICO_SPARK = svg('<path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/><path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5z"/>');
+  const ICO_BOLT = svg('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>', 12);
+  const ICO_SPARK = svg('<path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/><path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5z"/>', 20);
 
   /**
-   * Pengambil foto absen v51 "Neural Lens":
-   *  - kamera layar penuh bergaya HUD, bingkai wajah yang mengikuti wajah (bila FaceDetector ada)
-   *  - Mode Cantik real-time (5 preset + intensitas), ikut tertulis di foto
-   *  - kanvas 3:4 tetap; preview selfie dicerminkan, hasil foto TIDAK dicerminkan
-   *  - indikator cahaya/GPS/jarak, timer 3 detik, lampu senter, getar & kilatan saat jepret
+   * Pengambil foto absen v52 "Neural Lens 2":
+   *  - kamera full-bleed 9:16, kontrol melayang di atas kamera
+   *  - preview WebGL (fps kamera) + stempel sebagai lapisan terpisah (1×/detik), fallback kanvas 2D
+   *  - pelacak wajah ringan (FaceDetector bila ada) → bingkai & filter mengikuti wajah
+   *  - Mode Cantik + auto-exposure; preview selfie dicerminkan, hasil foto TIDAK dicerminkan
    */
   function open(opts) {
     startCompass(); // harus sinkron dari tap pengguna (syarat iOS)
     loadLogo();
 
     const { container, type, user, meta } = opts;
-    // Perbaikan bug lama: listener klik dari pembukaan kamera sebelumnya menumpuk di container yang sama.
+    // Listener klik dari pembukaan sebelumnya menumpuk di container yang sama → bersihkan.
     if (container.__attAbort) container.__attAbort.abort();
     const abort = container.__attAbort = new AbortController();
 
     const state = {
       stream: null, raf: 0, stopped: false, facing: "user",
       address: "", addressPending: true, code: genCode(),
-      ready: false, lastDraw: 0, shot: null,
-      lum: null, lumAt: 0, timer: 0, counting: null, torch: false,
-      beauty: loadBeautyPrefs(), beautyBroken: false, cost: 0,
-      face: null, faceAt: 0, faceMiss: 0, detecting: false, detectAt: 0, detector: null, faceSupport: false
+      ready: false, shot: null, lum: null, timer: 0, counting: null, torch: false,
+      beauty: loadBeautyPrefs(), beautyBroken: false, cost: 0, lastDraw: 0,
+      face: null, faceSrc: "", faceAt: 0, faceMiss: 0, detecting: false, detectAt: 0, detector: null,
+      ev: 0, trkAt: 0, qAt: 0, lastT: -1, dirty: true, stampAt: 0, stampDirty: true, gl: null
     };
     const acc = Math.round(meta.accuracy || 0);
     const accCls = acc <= 10 ? "ok" : acc <= 25 ? "warn" : "bad";
     const isIn = type === "check-in";
-    const useLabel = isIn ? "Gunakan Foto &amp; Absen Masuk" : "Gunakan Foto &amp; Absen Pulang";
+    const useLabel = isIn ? "Gunakan &amp; Absen Masuk" : "Gunakan &amp; Absen Pulang";
     const who = escapeHtmlLocal((user && (user.name || user.fullName)) || "Karyawan");
     const presetsHtml = PRESETS.map((p) =>
-      `<button type="button" class="lx-preset" data-preset="${p.id}" role="radio" aria-checked="false"><span class="lx-sw lx-sw--${p.id}"></span><em>${p.label}</em></button>`).join("");
+      `<button type="button" class="lx-preset" data-preset="${p.id}" role="radio" aria-checked="false" aria-label="${p.label}" title="${p.label}"><span class="lx-sw lx-sw--${p.id}"></span></button>`).join("");
 
     container.innerHTML = `
       <div class="lx" data-type="${isIn ? "in" : "out"}">
-        <header class="lx-top">
-          <button type="button" class="lx-icon" data-act="back" aria-label="Kembali">${ICO_BACK}</button>
-          <div class="lx-title">
-            <small>VERIFIKASI WAJAH · ${who}</small>
-            <b>${isIn ? "Absen Masuk" : "Absen Pulang"}</b>
-          </div>
-          <div class="lx-live"><i></i>LIVE</div>
-        </header>
-
-        <div class="lx-tip" id="att-tip" role="status" aria-live="polite"><i></i><span>Menyiapkan kamera…</span></div>
-
-        <div class="lx-chips">
-          <span class="lx-chip lx-chip--${accCls}">${CHIP_GPS} GPS ±${acc} m</span>
-          <span class="lx-chip lx-chip--ok">${CHIP_PIN} ${Number(meta.distance || 0).toFixed(1)} m dari titik</span>
-          <span class="lx-chip" data-chip="light">${CHIP_SUN} Cahaya…</span>
-          <button type="button" class="lx-chip lx-chip--btn" data-act="torch" hidden aria-pressed="false">${ICO_BOLT.replace('width="22" height="22"', 'width="13" height="13"')} Lampu</button>
-        </div>
-
-        <div class="lx-wrap">
-          <div class="lx-stage" data-q="wait" data-face="na">
-            <canvas class="lx-canvas" width="768" height="1024"></canvas>
-            <img class="lx-shot" alt="Hasil foto absen" hidden />
-            <div class="lx-hud" aria-hidden="true">
-              <div class="lx-face">
-                <svg viewBox="0 0 100 130" preserveAspectRatio="none"><ellipse class="lx-ring" cx="50" cy="65" rx="48" ry="63" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 9" vector-effect="non-scaling-stroke" stroke-linecap="round"/><ellipse cx="50" cy="65" rx="48" ry="63" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
-                <span class="lx-mesh"></span><span class="lx-sweep"></span>
-                <span class="lx-tick lx-tick--t"></span><span class="lx-tick lx-tick--b"></span><span class="lx-tick lx-tick--l"></span><span class="lx-tick lx-tick--r"></span>
-                <em class="lx-tag">FACE LOCK</em>
-              </div>
+        <div class="lx-stage" data-q="wait" data-face="none">
+          <canvas class="lx-canvas" width="${PW}" height="${PH}"></canvas>
+          <img class="lx-shot" alt="Hasil foto absen" hidden />
+          <canvas class="lx-stamp" width="${CW}" height="${CH}" aria-hidden="true"></canvas>
+          <div class="lx-hud" aria-hidden="true">
+            <div class="lx-face">
+              <svg viewBox="0 0 100 130" preserveAspectRatio="none"><ellipse class="lx-ring" cx="50" cy="65" rx="48" ry="63" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 9" vector-effect="non-scaling-stroke" stroke-linecap="round"/><ellipse cx="50" cy="65" rx="48" ry="63" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+              <span class="lx-mesh"></span><span class="lx-sweep"></span>
+              <span class="lx-tick lx-tick--t"></span><span class="lx-tick lx-tick--b"></span><span class="lx-tick lx-tick--l"></span><span class="lx-tick lx-tick--r"></span>
+              <em class="lx-tag">FACE LOCK</em>
             </div>
-            <div class="lx-seal" hidden aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="m16 27 7 7 14-15"/></svg></div>
-            <div class="lx-count" hidden></div>
-            <div class="lx-flash"></div>
-            <div class="lx-msg" role="status">Menyiapkan kamera…</div>
           </div>
-        </div>
 
-        <div class="lx-dock" data-step="live">
-          <section class="lx-beauty" data-on="${state.beauty.on}">
-            <div class="lx-beauty__head">
-              <span class="lx-beauty__t">${ICO_SPARK.replace('width="22" height="22"', 'width="16" height="16"')} Mode Cantik <small data-lv></small></span>
-              <button type="button" class="lx-switch" role="switch" aria-checked="${state.beauty.on}" data-act="beauty" aria-label="Mode Cantik"><i></i></button>
+          <header class="lx-hd">
+            <div class="lx-top">
+              <button type="button" class="lx-icon" data-act="back" aria-label="Kembali">${ICO_BACK}</button>
+              <div class="lx-title"><small>VERIFIKASI WAJAH · ${who}</small><b>${isIn ? "Absen Masuk" : "Absen Pulang"}</b></div>
+              <div class="lx-live"><i></i>LIVE</div>
             </div>
-            <div class="lx-beauty__body"><div>
+            <div class="lx-tip" id="att-tip" role="status" aria-live="polite"><i></i><span>Menyiapkan kamera…</span></div>
+            <div class="lx-chips">
+              <span class="lx-chip lx-chip--${accCls}">${CHIP_GPS} GPS ±${acc} m</span>
+              <span class="lx-chip lx-chip--ok">${CHIP_PIN} ${Number(meta.distance || 0).toFixed(1)} m dari titik</span>
+              <span class="lx-chip" data-chip="light">${CHIP_SUN} Cahaya…</span>
+              <button type="button" class="lx-chip lx-chip--btn" data-act="torch" hidden aria-pressed="false">${ICO_BOLT} Lampu</button>
+            </div>
+          </header>
+
+          <section class="lx-bty" data-on="${state.beauty.on}" aria-label="Mode Cantik">
+            <div class="lx-bty__row">
+              <button type="button" class="lx-bty__t" data-act="beauty" aria-pressed="${state.beauty.on}" aria-label="Mode Cantik">${ICO_SPARK}<em>Cantik</em></button>
               <div class="lx-presets" role="radiogroup" aria-label="Gaya filter">${presetsHtml}</div>
-              <label class="lx-level"><span>Intensitas</span><input type="range" min="0" max="100" step="1" value="${state.beauty.level}" aria-label="Intensitas Mode Cantik" /><output>${state.beauty.level}%</output></label>
-            </div></div>
+            </div>
+            <label class="lx-level"><span data-lv>Natural</span><input type="range" min="0" max="100" step="1" value="${state.beauty.level}" aria-label="Intensitas Mode Cantik" /><output>${state.beauty.level}%</output></label>
           </section>
-          <div class="lx-bar">
+
+          <div class="lx-seal" hidden aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="m16 27 7 7 14-15"/></svg></div>
+          <div class="lx-count" hidden></div>
+          <div class="lx-flash"></div>
+          <div class="lx-msg" role="status">Menyiapkan kamera…</div>
+        </div>
+
+        <div class="lx-bottom">
+          <div class="lx-bar" data-step="live">
             <button type="button" class="lx-ib" data-act="flip" aria-label="Ganti kamera"><span>${ICO_FLIP}</span><em>Putar</em></button>
             <button type="button" class="lx-shutter" data-act="shoot" disabled aria-label="Ambil foto">
               <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lx-shutter__trk" cx="50" cy="50" r="46"/><circle class="lx-shutter__prg" cx="50" cy="50" r="46" pathLength="100"/></svg><i></i>
             </button>
             <button type="button" class="lx-ib" data-act="timer" aria-pressed="false" aria-label="Timer 3 detik"><span>${ICO_TIMER}</span><em>Timer <b>Off</b></em></button>
           </div>
-        </div>
-
-        <div class="lx-review" data-step="review" hidden>
-          <div class="lx-ok"><span class="lx-ok__ic">✓</span><div><b>Foto siap diverifikasi</b><small data-ok-meta></small></div></div>
-          <button type="button" class="lx-btn lx-btn--primary" data-act="use">${useLabel}</button>
-          <button type="button" class="lx-btn lx-btn--ghost" data-act="retake">↺ Ulangi Foto</button>
+          <div class="lx-review" data-step="review" hidden>
+            <button type="button" class="lx-btn lx-btn--ghost" data-act="retake">↺ Ulangi</button>
+            <button type="button" class="lx-btn lx-btn--primary" data-act="use">${useLabel}</button>
+          </div>
         </div>
       </div>`;
 
     const $ = (sel) => container.querySelector(sel);
-    const stage = $(".lx-stage"), canvas = $(".lx-canvas"), shotImg = $(".lx-shot");
+    const stage = $(".lx-stage"), stampCv = $(".lx-stamp"), shotImg = $(".lx-shot");
+    let view = $(".lx-canvas");
     const msg = $(".lx-msg"), countEl = $(".lx-count"), flashEl = $(".lx-flash"), sealEl = $(".lx-seal");
-    const faceEl = $(".lx-face");
+    const faceEl = $(".lx-face"), tagEl = $(".lx-tag");
     const liveBox = $('[data-step="live"]'), reviewActions = $('[data-step="review"]');
-    const shootBtn = $('[data-act="shoot"]'), useBtn = $('[data-act="use"]');
-    const torchBtn = $('[data-act="torch"]');
+    const shootBtn = $('[data-act="shoot"]'), useBtn = $('[data-act="use"]'), torchBtn = $('[data-act="torch"]');
     const tipEl = $("#att-tip"), tipTxt = tipEl.querySelector("span"), lightChip = $('[data-chip="light"]');
-    const beautyBox = $(".lx-beauty"), beautySwitch = $('[data-act="beauty"]'), levelInput = $(".lx-level input"), levelOut = $(".lx-level output");
-    const lvTag = $("[data-lv]"), okMeta = $("[data-ok-meta]");
-    const ctx = canvas.getContext("2d");
+    const btyBox = $(".lx-bty"), btySwitch = $('[data-act="beauty"]'), levelInput = $(".lx-level input"), levelOut = $(".lx-level output");
+    const lvTag = $("[data-lv]");
+    const sctx = stampCv.getContext("2d");
     const video = document.createElement("video");
     video.setAttribute("playsinline", ""); video.muted = true; video.autoplay = true;
-    const probe = document.createElement("canvas"); probe.width = 24; probe.height = 32;
-    const pctx = probe.getContext("2d", { willReadFrequently: true });
-    const beauty = createBeauty();
+    const tracker = createTracker();
+    const out = document.createElement("canvas"); out.width = CW; out.height = CH;
+    const octx = out.getContext("2d");
+    let ctx2d = null, beauty2d = null;
 
-    // Deteksi wajah (opsional): hanya aktif bila browser menyediakan FaceDetector.
-    try {
-      if ("FaceDetector" in window) { state.detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }); state.faceSupport = true; }
-    } catch (e) { state.detector = null; state.faceSupport = false; }
-    stage.dataset.face = state.faceSupport ? "none" : "na";
+    // Mesin gambar: WebGL (utama) → kanvas 2D (cadangan).
+    function initView(forceFallback) {
+      state.gl = null;
+      if (!forceFallback && !window.__ATT_NOGL) state.gl = createGL(view);
+      if (!state.gl) {
+        if (view.width !== CW) { view.width = CW; view.height = CH; }
+        ctx2d = view.getContext("2d"); beauty2d = createBeauty(CW, CH);
+      }
+      stage.dataset.engine = state.gl ? "gl" : "2d";
+    }
+    initView(false);
+    view.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      const nc = document.createElement("canvas"); nc.className = "lx-canvas"; nc.width = CW; nc.height = CH;
+      view.replaceWith(nc); view = nc; initView(true); state.dirty = true;
+    });
+
+    // Deteksi wajah bawaan browser (opsional, lebih akurat bila ada).
+    try { if ("FaceDetector" in window) state.detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }); } catch (e) { state.detector = null; }
 
     /* ---- Mode Cantik: UI ---- */
     function beautyLabel() {
@@ -616,20 +761,21 @@ const AttendancePhoto = (function () {
       return p.label + " " + state.beauty.level + "%";
     }
     function refreshBeautyUi() {
-      const b = state.beauty;
-      beautyBox.dataset.on = String(b.on);
-      beautySwitch.setAttribute("aria-checked", String(b.on));
+      const b = state.beauty, p = PRESETS.find((x) => x.id === b.preset) || PRESETS[0];
+      btyBox.dataset.on = String(b.on);
+      btySwitch.setAttribute("aria-pressed", String(b.on));
       container.querySelectorAll(".lx-preset").forEach((el) => {
         const on = el.dataset.preset === b.preset;
         el.classList.toggle("is-on", on); el.setAttribute("aria-checked", String(on));
       });
       levelOut.textContent = b.level + "%"; levelInput.value = b.level;
       levelInput.style.setProperty("--p", b.level + "%");
-      lvTag.textContent = b.on && b.level > 0 ? "· " + beautyLabel() : "";
+      lvTag.textContent = p.label;
+      state.dirty = true;
     }
     refreshBeautyUi();
 
-    function stamp(now) {
+    function stampData(now) {
       return {
         now, lat: meta.lat, lon: meta.lon, accuracy: meta.accuracy, distance: meta.distance,
         heading: compassHeading, address: state.address, addressPending: state.addressPending,
@@ -637,65 +783,66 @@ const AttendancePhoto = (function () {
         userId: user && (user.username || user.employeeId || user.id) || "", code: state.code
       };
     }
-
-    /** Wajah (koordinat ternormalisasi kanvas) untuk orientasi yang sedang digambar. */
-    function faceFor(mirror) {
-      const f = state.face;
-      if (!f || performance.now() - state.faceAt > 1200) return null;
-      return { cx: mirror ? 1 - f.cx : f.cx, cy: f.cy, w: f.w, h: f.h };
+    /** Stempel = lapisan terpisah (digambar ulang 1×/detik), bukan di setiap frame video. */
+    function drawStampOverlay() {
+      sctx.clearRect(0, 0, CW, CH);
+      const r = drawStamp(sctx, CW, CH, stampData(new Date()));
+      stage.style.setProperty("--stampTop", (r.top * 100).toFixed(2) + "%");
+      state.stampAt = performance.now(); state.stampDirty = false;
     }
 
-    /** Video di-crop menutupi seluruh kanvas 3:4 (tanpa garis hitam). */
-    function drawFrame(mirror) {
-      if (!video.videoWidth) return false;
-      const cw = canvas.width, ch = canvas.height, vw = video.videoWidth, vh = video.videoHeight;
-      const sc = Math.max(cw / vw, ch / vh), sw = cw / sc, sh = ch / sc;
-      ctx.save();
-      if (mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
-      ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cw, ch);
-      ctx.restore();
+    function faceFor() { return state.face && performance.now() - state.faceAt < 1500 ? state.face : null; }
+
+    /** Gambar satu frame ke `view`. capture=true → resolusi foto & tanpa cermin. */
+    function renderView(capture) {
+      const mirror = !capture && state.facing === "user";
       const bp = state.beautyBroken ? null : beautyParams(state.beauty);
+      if (state.gl) {
+        const W = capture ? CW : PW, H = capture ? CH : PH;
+        if (view.width !== W || view.height !== H) { view.width = W; view.height = H; }
+        state.gl.render({ video, mirror, face: faceFor(), p: bp, ev: state.ev });
+        return;
+      }
+      const vw = video.videoWidth, vh = video.videoHeight, sc = Math.max(CW / vw, CH / vh), sw = CW / sc, sh = CH / sc;
+      ctx2d.save();
+      if (mirror) { ctx2d.translate(CW, 0); ctx2d.scale(-1, 1); }
+      ctx2d.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, CW, CH);
+      ctx2d.restore();
       if (bp) {
-        const t0 = performance.now();
-        try { beauty.apply(ctx, cw, ch, bp, faceFor(mirror)); }
+        const f = faceFor(), t0 = performance.now();
+        try { beauty2d.apply(ctx2d, bp, f ? { cx: mirror ? 1 - f.cx : f.cx, cy: f.cy, w: f.w, h: f.h } : null); }
         catch (e) { state.beautyBroken = true; }
         state.cost = state.cost * 0.8 + (performance.now() - t0) * 0.2;
       }
-      drawStamp(ctx, cw, ch, stamp(new Date()));
-      return true;
     }
 
-    /** Cari wajah ±4×/detik (bila didukung) → HUD mengikuti wajah & Mode Cantik dibatasi ke area wajah. */
+    /* ---- Wajah: FaceDetector (bila ada) + pelacak warna ---- */
     function detectFace(ts) {
       if (!state.detector || state.detecting || !state.ready || ts - state.detectAt < 260 || video.readyState < 2) return;
       state.detecting = true; state.detectAt = ts;
       state.detector.detect(video).then((faces) => {
-        const vw = video.videoWidth, vh = video.videoHeight, cw = canvas.width, ch = canvas.height;
-        if (!faces || !faces.length || !vw) {
-          if (++state.faceMiss >= 3) { state.face = null; setFaceUi(false); }
-          return;
-        }
-        state.faceMiss = 0;
+        const vw = video.videoWidth, vh = video.videoHeight;
+        if (!faces || !faces.length || !vw) return;
         const bb = faces.reduce((a, b) => (b.boundingBox.width * b.boundingBox.height > a.boundingBox.width * a.boundingBox.height ? b : a)).boundingBox;
-        const sc = Math.max(cw / vw, ch / vh), ox = (vw - cw / sc) / 2, oy = (vh - ch / sc) / 2;
-        const n = { cx: ((bb.x + bb.width / 2 - ox) * sc) / cw, cy: ((bb.y + bb.height / 2 - oy) * sc) / ch, w: (bb.width * sc) / cw, h: (bb.height * sc) / ch };
-        const p = state.face;
-        state.face = p ? { cx: p.cx + (n.cx - p.cx) * 0.55, cy: p.cy + (n.cy - p.cy) * 0.55, w: p.w + (n.w - p.w) * 0.4, h: p.h + (n.h - p.h) * 0.4 } : n;
-        state.faceAt = performance.now();
-        setFaceUi(true);
-      }).catch(() => { state.detector = null; state.faceSupport = false; stage.dataset.face = "na"; })
-        .finally(() => { state.detecting = false; });
+        const sc = Math.max(CW / vw, CH / vh), ox = (vw - CW / sc) / 2, oy = (vh - CH / sc) / 2;
+        setFace({ cx: ((bb.x + bb.width / 2 - ox) * sc) / CW, cy: ((bb.y + bb.height / 2 - oy) * sc) / CH, w: (bb.width * sc) / CW, h: (bb.height * sc) / CH }, "api");
+      }).catch(() => { state.detector = null; }).finally(() => { state.detecting = false; });
     }
-    function setFaceUi(found) {
-      if (!state.faceSupport) return;
+    function setFace(n, src) {
+      const p = state.face, a = src === "api" ? 0.55 : 0.4;
+      state.face = p ? { cx: p.cx + (n.cx - p.cx) * a, cy: p.cy + (n.cy - p.cy) * a, w: p.w + (n.w - p.w) * a, h: p.h + (n.h - p.h) * a } : n;
+      state.faceSrc = src; state.faceAt = performance.now(); state.faceMiss = 0; state.dirty = true;
+      applyFaceUi(true);
+    }
+    function applyFaceUi(found) {
       const mirror = state.facing === "user";
       if (found && state.face) {
         const f = state.face, cx = mirror ? 1 - f.cx : f.cx;
-        const w = Math.min(0.9, f.w * 1.3), h = Math.min(0.75, f.h * 1.45);
         faceEl.style.setProperty("--fx", (cx * 100).toFixed(1) + "%");
-        faceEl.style.setProperty("--fy", ((f.cy - f.h * 0.05) * 100).toFixed(1) + "%");
-        faceEl.style.setProperty("--fw", (w * 100).toFixed(1) + "%");
-        faceEl.style.setProperty("--fh", (h * 100).toFixed(1) + "%");
+        faceEl.style.setProperty("--fy", (f.cy * 100).toFixed(1) + "%");
+        faceEl.style.setProperty("--fw", (Math.min(0.92, f.w * 1.25) * 100).toFixed(1) + "%");
+        faceEl.style.setProperty("--fh", (Math.min(0.8, f.h * 1.3) * 100).toFixed(1) + "%");
+        tagEl.textContent = state.faceSrc === "api" ? "FACE LOCK" : "TRACKING";
       } else {
         ["--fx", "--fy", "--fw", "--fh"].forEach((k) => faceEl.style.removeProperty(k));
       }
@@ -703,34 +850,34 @@ const AttendancePhoto = (function () {
       if (stage.dataset.face !== v) { stage.dataset.face = v; updateQuality(); }
     }
 
-    /** Ukur kecerahan (rata-rata luminansi) ±1,5×/detik — murah, 24×32 piksel. */
-    function sampleLight(ts) {
-      if (ts - state.lumAt < 700 || !video.videoWidth) return;
-      state.lumAt = ts;
-      try {
-        pctx.drawImage(video, 0, 0, 24, 32);
-        const d = pctx.getImageData(0, 0, 24, 32).data;
-        let sum = 0;
-        for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        state.lum = sum / (d.length / 4);
-      } catch (e) { state.lum = null; }
-      updateQuality();
+    /** ±5×/detik: lacak wajah, ukur cahaya, atur auto-exposure. */
+    function trackStep(ts) {
+      if (ts - state.trkAt < 200 || !state.ready || video.readyState < 2 || !video.videoWidth) return;
+      state.trkAt = ts;
+      let r; try { r = tracker.step(video); } catch (e) { return; }
+      state.lum = r.lum;
+      const apiFresh = state.faceSrc === "api" && performance.now() - state.faceAt < 1200;
+      if (r.face && !apiFresh) setFace(r.face, "skin");
+      else if (!r.face && !apiFresh && ++state.faceMiss >= 4) { state.face = null; applyFaceUi(false); }
+      const ref = r.lumFace != null ? r.lumFace : r.lum;
+      const ev = Math.max(0, Math.min(0.65, Math.log2(112 / Math.max(25, ref))));
+      state.ev += (ev - state.ev) * 0.15; state.dirty = true;
+      if (ts - state.qAt > 700) { state.qAt = ts; updateQuality(); }
     }
 
     function updateQuality() {
       const L = state.lum;
       let q = "good", tip = "Tahan posisi, lalu ketuk tombol";
       let lt = "Cahaya baik", lc = "ok";
-      const faceState = stage.dataset.face;
+      const fs = stage.dataset.face;
       if (!state.ready) { q = "wait"; tip = "Menyiapkan kamera…"; lt = "Cahaya…"; lc = ""; }
       else if (L != null && L < 12) { q = "bad"; tip = "Kamera tertutup / terlalu gelap"; lt = "Gelap sekali"; lc = "bad"; }
       else if (L != null && L < 55) { q = "warn"; tip = "Kurang terang — cari tempat lebih terang"; lt = "Kurang terang"; lc = "warn"; }
       else if (L != null && L > 215) { q = "warn"; tip = "Terlalu silau — jangan menghadap cahaya langsung"; lt = "Terlalu terang"; lc = "warn"; }
       else if (state.addressPending) { q = "warn"; tip = "Mencari alamat…"; }
-      else if (faceState === "none") { q = "warn"; tip = "Arahkan wajah ke dalam bingkai"; }
-      else if (faceState === "found") { tip = "Wajah terkunci — tahan posisi, lalu ketuk tombol"; }
-      stage.dataset.q = q;
-      state.quality = q;
+      else if (fs === "none") { q = "warn"; tip = "Arahkan wajah ke dalam bingkai"; }
+      else if (fs === "found") { tip = state.faceSrc === "api" ? "Wajah terkunci — tahan posisi, lalu ketuk tombol" : "Posisi wajah terlacak — ketuk tombol"; }
+      stage.dataset.q = q; state.quality = q;
       tipTxt.textContent = tip; tipEl.dataset.q = q;
       lightChip.innerHTML = CHIP_SUN + " " + lt; lightChip.className = "lx-chip" + (lc ? " lx-chip--" + lc : "");
       refreshShootBtn();
@@ -748,12 +895,17 @@ const AttendancePhoto = (function () {
     function loop(ts) {
       if (state.stopped) return;
       const modal = document.getElementById("attendance-modal");
-      if (!canvas.isConnected || (modal && modal.hidden)) { stopCamera(); return; }
-      // Bila efek terasa berat di HP lawas, turunkan frame rate preview otomatis.
-      const gap = state.cost > 38 ? 120 : state.cost > 22 ? 90 : 66;
-      if (ts - state.lastDraw > gap) { state.lastDraw = ts; drawFrame(state.facing === "user"); }
-      sampleLight(ts);
-      detectFace(ts);
+      if (!view.isConnected || (modal && modal.hidden)) { stopCamera(); return; }
+      if (state.stampDirty || ts - state.stampAt > 1000) drawStampOverlay();
+      if (state.ready && video.videoWidth) {
+        const vt = video.currentTime;
+        if (vt !== state.lastT || state.dirty) {
+          // Jalur 2D yang berat dijarangkan otomatis; WebGL jalan di setiap frame kamera baru.
+          const gap = state.gl ? 0 : state.cost > 38 ? 120 : state.cost > 22 ? 90 : 66;
+          if (ts - state.lastDraw >= gap) { state.lastDraw = ts; state.lastT = vt; state.dirty = false; renderView(false); }
+        }
+        trackStep(ts); detectFace(ts);
+      }
       state.raf = requestAnimationFrame(loop);
     }
 
@@ -762,7 +914,8 @@ const AttendancePhoto = (function () {
     }
 
     async function startStream() {
-      state.ready = false; state.lum = null; state.quality = "wait"; state.face = null; updateQuality();
+      state.ready = false; state.lum = null; state.quality = "wait"; state.face = null; state.faceSrc = ""; state.ev = 0; state.lastT = -1;
+      applyFaceUi(false); updateQuality();
       msg.hidden = false; msg.textContent = "Menyiapkan kamera…";
       torchBtn.hidden = true; state.torch = false; torchBtn.setAttribute("aria-pressed", "false");
       if (state.stream) { state.stream.getTracks().forEach((t) => t.stop()); state.stream = null; }
@@ -772,13 +925,12 @@ const AttendancePhoto = (function () {
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: state.facing }, width: { ideal: 1080 }, height: { ideal: 1440 } }, audio: false
+          video: { facingMode: { ideal: state.facing }, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: false
         });
         if (state.stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
         state.stream = stream; video.srcObject = stream;
         await video.play().catch(() => {});
-        state.ready = true; msg.hidden = true;
-        state.stopped = false;
+        state.ready = true; msg.hidden = true; state.stopped = false;
         try {
           const caps = stream.getVideoTracks()[0].getCapabilities ? stream.getVideoTracks()[0].getCapabilities() : {};
           torchBtn.hidden = !caps.torch;
@@ -793,25 +945,24 @@ const AttendancePhoto = (function () {
 
     // Alamat dicari paralel dengan kamera.
     reverseGeocode(meta.lat, meta.lon).then((a) => {
-      state.address = a; state.addressPending = false; updateQuality();
+      state.address = a; state.addressPending = false; state.stampDirty = true; updateQuality();
     });
 
     function showReview(dataUrl) {
       const b = state.beauty, usedBeauty = b.on && b.level > 0 && !state.beautyBroken;
       state.shot = { dataUrl, at: Date.now(), address: state.address, heading: compassHeading };
-      shotImg.src = dataUrl; shotImg.hidden = false; canvas.hidden = true;
+      shotImg.src = dataUrl; shotImg.hidden = false; view.hidden = true; stampCv.hidden = true;
       stage.dataset.q = "done";
-      okMeta.textContent = "Kode " + state.code + (usedBeauty ? " · Filter " + beautyLabel() : " · Tanpa filter");
+      tipTxt.textContent = "Foto siap · " + state.code.slice(0, 6) + (usedBeauty ? " · Filter " + beautyLabel() : " · Tanpa filter"); tipEl.dataset.q = "good";
       liveBox.hidden = true; reviewActions.hidden = false;
-      tipTxt.textContent = "Foto siap — periksa wajah & stempel terbaca jelas"; tipEl.dataset.q = "good";
       sealEl.hidden = false; sealEl.classList.remove("is-on"); void sealEl.offsetWidth; sealEl.classList.add("is-on");
     }
 
     function retake() {
-      state.shot = null; state.code = genCode();
-      shotImg.hidden = true; canvas.hidden = false; sealEl.hidden = true;
+      state.shot = null; state.code = genCode(); state.stampDirty = true;
+      shotImg.hidden = true; view.hidden = false; stampCv.hidden = false; sealEl.hidden = true;
       reviewActions.hidden = true; liveBox.hidden = false;
-      state.stopped = false; state.raf = 0;
+      state.stopped = false; state.raf = 0; state.dirty = true;
       startStream();
     }
 
@@ -823,10 +974,13 @@ const AttendancePhoto = (function () {
 
     function shootNow() {
       cancelCount();
-      if (!drawFrame(false)) return;                  // hasil foto TIDAK dicerminkan
+      if (!video.videoWidth) return;
+      renderView(true);                               // resolusi foto, TIDAK dicerminkan
+      octx.drawImage(view, 0, 0, CW, CH);
+      drawStamp(octx, CW, CH, stampData(new Date())); // stempel terbaru ditulis ke foto
       flashEl.classList.remove("is-on"); void flashEl.offsetWidth; flashEl.classList.add("is-on");
       try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) { /* abaikan */ }
-      const url = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+      const url = out.toDataURL("image/jpeg", JPEG_QUALITY);
       stopCamera();
       showReview(url);
     }
@@ -846,7 +1000,6 @@ const AttendancePhoto = (function () {
       }, 1000);
     }
 
-    // Slider intensitas (input langsung, simpan tiap geser).
     levelInput.addEventListener("input", () => {
       state.beauty.level = Number(levelInput.value);
       if (state.beauty.level > 0 && !state.beauty.on) state.beauty.on = true;
