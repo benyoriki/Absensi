@@ -48,22 +48,22 @@
   padding:max(.55rem,env(safe-area-inset-top)) .7rem 1.1rem; background:linear-gradient(to bottom,rgba(2,3,10,.72),rgba(2,3,10,.38) 62%,transparent)}
 .lx-hd > *{pointer-events:auto}
 .lx-top{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.6rem}
-.lx-icon{display:grid; place-items:center; width:2.4rem; height:2.4rem; padding:0; border-radius:50%; border:1px solid var(--line); background:var(--glass); color:#fff; cursor:pointer; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); transition:transform .15s ease}
+.lx-icon{display:grid; place-items:center; width:2.4rem; height:2.4rem; padding:0; border-radius:50%; border:1px solid var(--line); background:var(--glass); color:#fff; cursor:pointer;   transition:transform .15s ease}
 .lx-icon:active{transform:scale(.92)}
 .lx-title{min-width:0; line-height:1.15}
 .lx-title small{display:block; font-size:.58rem; font-weight:700; letter-spacing:.14em; color:var(--txt2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .lx-title b{display:block; font-size:1.12rem; font-weight:800; letter-spacing:-.01em; background:linear-gradient(90deg,#fff,var(--a1)); -webkit-background-clip:text; background-clip:text; color:transparent}
-.lx-live{display:flex; align-items:center; gap:.4rem; padding:.3rem .65rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); font-size:.6rem; font-weight:800; letter-spacing:.14em; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px)}
+.lx-live{display:flex; align-items:center; gap:.4rem; padding:.3rem .65rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); font-size:.6rem; font-weight:800; letter-spacing:.14em;  }
 .lx-live i{width:.48rem; height:.48rem; border-radius:50%; background:#F87171; box-shadow:0 0 0 0 rgba(248,113,113,.6); animation:lx-ping 1.6s ease-out infinite}
 @keyframes lx-ping{0%{box-shadow:0 0 0 0 rgba(248,113,113,.6)}80%,100%{box-shadow:0 0 0 .5rem rgba(248,113,113,0)}}
-.lx-tip{display:flex; align-items:center; justify-content:center; gap:.5rem; width:fit-content; max-width:100%; margin:0 auto; padding:.38rem .85rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); font-size:.76rem; font-weight:700; text-align:center; line-height:1.2}
+.lx-tip{display:flex; align-items:center; justify-content:center; gap:.5rem; width:fit-content; max-width:100%; margin:0 auto; padding:.38rem .85rem; border-radius:99px; border:1px solid var(--line); background:var(--glass);   font-size:.76rem; font-weight:700; text-align:center; line-height:1.2}
 .lx-tip i{flex:none; width:.5rem; height:.5rem; border-radius:50%; background:#94A3B8}
 .lx-tip[data-q="good"] i{background:#34D399; box-shadow:0 0 0 4px rgba(52,211,153,.2),0 0 12px #34D399}
 .lx-tip[data-q="warn"] i{background:#FBBF24; box-shadow:0 0 0 4px rgba(251,191,36,.2),0 0 12px #FBBF24}
 .lx-tip[data-q="bad"] i{background:#F87171; box-shadow:0 0 0 4px rgba(248,113,113,.2),0 0 12px #F87171}
 .lx-chips{display:flex; justify-content:center; gap:.3rem; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
 .lx-chips::-webkit-scrollbar{display:none}
-.lx-chip{flex:none; display:inline-flex; align-items:center; gap:.28rem; padding:.22rem .55rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); color:var(--txt2); font-size:.62rem; font-weight:700; line-height:1.2; white-space:nowrap}
+.lx-chip{flex:none; display:inline-flex; align-items:center; gap:.28rem; padding:.22rem .55rem; border-radius:99px; border:1px solid var(--line); background:var(--glass);   color:var(--txt2); font-size:.62rem; font-weight:700; line-height:1.2; white-space:nowrap}
 .lx-chip svg{flex:none}
 .lx-chip--ok{color:#6EE7B7; border-color:rgba(52,211,153,.45)}
 .lx-chip--warn{color:#FCD34D; border-color:rgba(251,191,36,.5)}
@@ -116,7 +116,7 @@
 
 /* ---- Mode Cantik: tray melayang tepat di atas stempel ---- */
 .lx-bty{position:absolute; left:.55rem; right:.55rem; bottom:calc(100% - var(--stampTop) + .5rem); z-index:5; display:flex; flex-direction:column; gap:.4rem}
-.lx-bty__row{display:flex; align-items:center; gap:.4rem; align-self:flex-start; max-width:100%; padding:.28rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px)}
+.lx-bty__row{display:flex; align-items:center; gap:.4rem; align-self:flex-start; max-width:100%; padding:.28rem; border-radius:99px; border:1px solid var(--line); background:var(--glass);  }
 .lx-bty[data-on="true"] .lx-bty__row{align-self:stretch}
 .lx .lx-bty__t{flex:none; display:flex; align-items:center; gap:.3rem; height:2.35rem; padding:0 .8rem 0 .65rem; border-radius:99px; border:1px solid var(--line) !important; background:rgba(255,255,255,.08) !important; color:#fff; cursor:pointer; transition:background .25s ease}
 .lx-bty__t svg{color:var(--a3); filter:drop-shadow(0 0 6px var(--a3))}
@@ -136,7 +136,7 @@
 .lx-preset:focus-visible .lx-sw{outline:2px solid #fff; outline-offset:2px}
 .lx-preset:active .lx-sw{transform:scale(.9)}
 .lx-preset.is-on .lx-sw{border-color:#fff; transform:scale(1.12); box-shadow:0 0 0 3px rgba(255,255,255,.2),0 0 12px var(--a3)}
-.lx-level{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.55rem; padding:.1rem .8rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); font-size:.66rem; font-weight:700; color:var(--txt2)}
+.lx-level{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.55rem; padding:.1rem .8rem; border-radius:99px; border:1px solid var(--line); background:var(--glass);   font-size:.66rem; font-weight:700; color:var(--txt2)}
 .lx-level output{min-width:2.3rem; text-align:right; color:#fff; font-variant-numeric:tabular-nums}
 .lx .lx-level input[type=range]{--p:60%; -webkit-appearance:none; appearance:none; width:100%; height:1.8rem; margin:0; padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; outline:0; background:transparent !important; cursor:pointer}
 .lx-level input::-webkit-slider-runnable-track{height:5px; border-radius:99px; background:linear-gradient(90deg,var(--a2),var(--a3)) 0/var(--p) 100% no-repeat, rgba(255,255,255,.2)}
@@ -208,12 +208,12 @@
    ========================================================================== */
 /* Telemetri: teks ringan, bukan pil */
 .lx-chips{gap:.2rem; justify-content:center}
-.lx-chip{background:none !important; border:0 !important; padding:0 .1rem; -webkit-backdrop-filter:none; backdrop-filter:none; font-size:.64rem; text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.lx-chip{background:none !important; border:0 !important; padding:0 .1rem;   font-size:.64rem; text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .lx-chip + .lx-chip::before{content:""; display:inline-block; width:3px; height:3px; margin-right:.35rem; border-radius:50%; background:rgba(255,255,255,.4)}
 .lx-chip--ok{color:#6EE7B7}.lx-chip--warn{color:#FCD34D}.lx-chip--bad{color:#FCA5A5}
 
 /* Rail kanan: putar / timer / lampu */
-.lx-rail{position:absolute; right:.6rem; top:calc(max(.55rem, env(safe-area-inset-top)) + 7.6rem); z-index:5; display:flex; flex-direction:column; gap:.15rem; padding:.3rem; border-radius:99px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px)}
+.lx-rail{position:absolute; right:.6rem; top:calc(max(.55rem, env(safe-area-inset-top)) + 7.6rem); z-index:5; display:flex; flex-direction:column; gap:.15rem; padding:.3rem; border-radius:99px; border:1px solid var(--line); background:var(--glass);  }
 .lx-rail .lx-ib{position:relative; min-width:0; padding:0}
 .lx-rail .lx-ib span{width:2.5rem; height:2.5rem; background:transparent; border:0}
 .lx-rail .lx-ib em{display:none}
@@ -223,10 +223,10 @@
 .lx-stage[data-q="done"] .lx-rail{display:none}
 
 /* Tray Cantik: satu kartu ringkas */
-.lx-bty{align-items:flex-start; gap:0; padding:.28rem; border-radius:24px; border:1px solid var(--line); background:var(--glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); width:fit-content; max-width:calc(100% - 1.1rem)}
+.lx-bty{align-items:flex-start; gap:0; padding:.28rem; border-radius:24px; border:1px solid var(--line); background:var(--glass);   width:fit-content; max-width:calc(100% - 1.1rem)}
 .lx-bty[data-on="true"]{width:auto; align-items:stretch; right:.55rem}
-.lx-bty__row{border:0 !important; background:none !important; padding:0; border-radius:0; -webkit-backdrop-filter:none; backdrop-filter:none; align-self:stretch}
-.lx-bty .lx-level{border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:0 .55rem 0 .6rem}
+.lx-bty__row{border:0 !important; background:none !important; padding:0; border-radius:0;   align-self:stretch}
+.lx-bty .lx-level{border:0; background:none;   padding:0 .55rem 0 .6rem}
 .lx-bty .lx-level input[type=range]{height:1.5rem}
 
 /* Reticle lock-on: braket sudut saat wajah terlacak */
@@ -240,7 +240,7 @@
 .lx-stage[data-face="found"] .lx-cn{opacity:1; transform:none}
 
 /* Kamera gelap/tertutup: pesan di tengah, bukan bingkai kosong */
-.lx-dark{position:absolute; left:50%; top:38%; z-index:4; transform:translate(-50%,-50%); display:none; flex-direction:column; align-items:center; gap:.35rem; width:min(80%,17rem); padding:1rem; text-align:center; border-radius:22px; border:1px solid rgba(248,113,113,.4); background:rgba(20,6,12,.55); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); pointer-events:none}
+.lx-dark{position:absolute; left:50%; top:38%; z-index:4; transform:translate(-50%,-50%); display:none; flex-direction:column; align-items:center; gap:.35rem; width:min(80%,17rem); padding:1rem; text-align:center; border-radius:22px; border:1px solid rgba(248,113,113,.4); background:rgba(20,6,12,.55);   pointer-events:none}
 .lx-dark b{color:#FCA5A5; display:grid; place-items:center}
 .lx-dark span{font-weight:800; font-size:.9rem}
 .lx-dark small{font-size:.7rem; color:var(--txt2); line-height:1.35}
@@ -257,7 +257,7 @@
 /* Checklist verifikasi di layar tinjau (hanya fakta terukur) */
 .lx-verify{position:absolute; left:.55rem; right:.55rem; bottom:calc(100% - var(--stampTop) + .5rem); z-index:5; display:grid; grid-template-columns:1fr 1fr; gap:.35rem}
 .lx-verify[hidden]{display:none}
-.lx-vi{display:flex; align-items:center; gap:.4rem; padding:.38rem .6rem; border-radius:14px; border:1px solid rgba(52,211,153,.4); background:var(--glass); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); font-size:.66rem; font-weight:700; line-height:1.2; opacity:0; transform:translateY(8px); animation:lx-vi .45s calc(.25s + var(--i) * .16s) ease forwards}
+.lx-vi{display:flex; align-items:center; gap:.4rem; padding:.38rem .6rem; border-radius:14px; border:1px solid rgba(52,211,153,.4); background:var(--glass);   font-size:.66rem; font-weight:700; line-height:1.2; opacity:0; transform:translateY(8px); animation:lx-vi .45s calc(.25s + var(--i) * .16s) ease forwards}
 .lx-vi b{flex:none; display:grid; place-items:center; width:1.15rem; height:1.15rem; border-radius:50%; background:#34D399; color:#052e1f; font-size:.68rem; font-weight:900}
 .lx-vi--warn{border-color:rgba(251,191,36,.5)}.lx-vi--warn b{background:#FBBF24; color:#3B2A00}
 .lx-vi--bad{border-color:rgba(248,113,113,.55)}.lx-vi--bad b{background:#F87171; color:#3b0a0a}
@@ -305,7 +305,7 @@
 .lx-dock{position:absolute; right:.6rem; top:calc(max(.55rem, env(safe-area-inset-top)) + 4.4rem); z-index:6; display:flex; flex-direction:column; align-items:flex-end; gap:.5rem}
 .lx-dock .lx-rail{position:static; transform-origin:100% 0; transition:opacity .22s ease, transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear 0s}
 .lx-dock[data-open="false"] .lx-rail{opacity:0; transform:translateY(-10px) scale(.92); visibility:hidden; pointer-events:none; transition:opacity .16s ease, transform .2s ease, visibility 0s linear .2s}
-.lx .lx-burger{position:relative; width:2.9rem; height:2.9rem; padding:0; border-radius:50%; border:1px solid var(--line) !important; background:var(--glass) !important; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); color:#fff; cursor:pointer; display:grid; place-items:center; box-shadow:0 6px 18px -6px rgba(0,0,0,.6)}
+.lx .lx-burger{position:relative; width:2.9rem; height:2.9rem; padding:0; border-radius:50%; border:1px solid var(--line) !important; background:var(--glass) !important;   color:#fff; cursor:pointer; display:grid; place-items:center; box-shadow:0 6px 18px -6px rgba(0,0,0,.6)}
 .lx-burger i{grid-area:1/1; width:1.05rem; height:2px; border-radius:2px; background:#fff; transition:transform .3s cubic-bezier(.2,.9,.3,1), opacity .2s ease}
 .lx-burger i:nth-child(1){transform:translateY(-.34rem)}
 .lx-burger i:nth-child(3){transform:translateY(.34rem)}
@@ -328,3 +328,9 @@
 .lx-stage[data-q="bad"] .lx-shutter{filter:grayscale(.6) brightness(.8)}
 @media (max-height:700px){ .lx-dock{top:calc(max(.55rem, env(safe-area-inset-top)) + 3.9rem)} }
 @media (prefers-reduced-motion:reduce){ .lx-dark b{animation:none} }
+
+/* ===== v59: performa — tanpa blur latar di atas video, animasi hanya di compositor ===== */
+.lx{--glass:rgba(12,14,30,.66)}
+.lx-ring{animation:none}
+@keyframes lx-ping{0%,100%{opacity:1}50%{opacity:.35}}
+.lx-live i{box-shadow:none}
