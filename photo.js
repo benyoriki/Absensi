@@ -692,7 +692,14 @@ const AttendancePhoto = (function () {
         <header class="nx-top">
           <button type="button" class="lx-icon" data-act="back" aria-label="Kembali">${ICO_BACK}</button>
           <div class="lx-title"><small>VERIFIKASI WAJAH · ${who}</small><b>${isIn ? "Absen Masuk" : "Absen Pulang"}</b></div>
+          <button type="button" class="nx-burger" data-act="menu" aria-expanded="false" aria-controls="nx-menu" aria-label="Buka menu"><i></i><i></i><i></i><u></u></button>
         </header>
+        <div class="nx-menu" id="nx-menu" data-open="false" role="menu">
+          <div class="nx-fl">Mode Cantik</div>
+          <div class="nx-chips" role="radiogroup" aria-label="Filter Mode Cantik">${chips}</div>
+          <div class="nx-sep"></div>
+          <button type="button" class="nx-mi" data-act="inapp" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.8"/></svg><span>Kamera dalam aplikasi<small>Preview langsung (lebih berat)</small></span></button>
+        </div>
         <div class="nx-stage">
           <div class="nx-hero">
             <span class="nx-orb"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.4-2h5.2L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></span>
@@ -703,12 +710,10 @@ const AttendancePhoto = (function () {
           <img class="nx-shot" alt="Hasil foto absen" hidden />
           <div class="nx-busy" hidden><i></i><span>Memproses foto…</span></div>
         </div>
-        <div class="nx-filters" role="radiogroup" aria-label="Filter Mode Cantik"><span class="nx-fl">Mode Cantik</span><div class="nx-chips">${chips}</div></div>
         <div class="nx-verify" hidden></div>
         <div class="nx-actions">
           <div class="nx-intro">
             <button type="button" class="lx-btn lx-btn--primary nx-go" data-act="camera"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.4-2h5.2L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>Buka Kamera</button>
-            <button type="button" class="nx-link" data-act="inapp">Pakai kamera dalam aplikasi</button>
           </div>
           <div class="lx-review nx-review" hidden>
             <button type="button" class="lx-btn lx-btn--ghost" data-act="retake">↺ Ulangi</button>
@@ -748,6 +753,16 @@ const AttendancePhoto = (function () {
       container.querySelectorAll(".nx-chip").forEach((el) => { const on = el.dataset.preset === cur; el.classList.toggle("is-on", on); el.setAttribute("aria-checked", String(on)); });
     }
     paintChips();
+    const menuEl = $(".nx-menu"), burger = $(".nx-burger");
+    let menuT = 0;
+    function openMenu(open) {
+      menuEl.dataset.open = String(open); burger.setAttribute("aria-expanded", String(open)); burger.setAttribute("aria-label", open ? "Tutup menu" : "Buka menu");
+      clearTimeout(menuT);
+      if (open) menuT = setTimeout(() => openMenu(false), 12000);
+    }
+    function paintBurger() { burger.dataset.dot = String(!!(state.beauty.on && state.beauty.level > 0)); }
+    paintBurger();
+    document.addEventListener("click", (e) => { if (menuEl.dataset.open === "true" && !e.target.closest(".nx-menu") && !e.target.closest(".nx-burger")) openMenu(false); }, { signal: abort.signal });
 
     let gl = null, glView = null;
     function ensureGL() {
@@ -816,7 +831,7 @@ const AttendancePhoto = (function () {
       if (chip && container.contains(chip)) {
         const id = chip.dataset.preset;
         if (id === "off") state.beauty.on = false; else { state.beauty.on = true; state.beauty.preset = id; if (!(state.beauty.level > 0)) state.beauty.level = 60; }
-        saveBeautyPrefs(state.beauty); paintChips();
+        saveBeautyPrefs(state.beauty); paintChips(); paintBurger(); clearTimeout(menuT); menuT = setTimeout(() => openMenu(false), 450);
         if (state.src && !state.busy) { state.busy = true; busyEl.hidden = false; await new Promise((r) => setTimeout(r, 20)); show(compose()); state.busy = false; }
         return;
       }
@@ -824,7 +839,8 @@ const AttendancePhoto = (function () {
       if (!btn || !container.contains(btn)) return;
       const act = btn.dataset.act;
       if (act === "camera") { fileIn.click(); }
-      else if (act === "inapp") { open(Object.assign({}, opts, { forceInApp: true })); }
+      else if (act === "menu") { openMenu(menuEl.dataset.open !== "true"); }
+      else if (act === "inapp") { openMenu(false); open(Object.assign({}, opts, { forceInApp: true })); }
       else if (act === "retake") { retake(); }
       else if (act === "back") { opts.onCancel && opts.onCancel(); }
       else if (act === "use") {
