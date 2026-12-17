@@ -20,7 +20,7 @@ const AttendancePhoto = (function () {
 
   const DB_NAME = "depoprg_photos";
   const STORE = "photos";
-  const JPEG_QUALITY = 0.8;
+  const JPEG_QUALITY = 0.88;
   const MAX_PREVIEW_AGE_MS = 2 * 60 * 1000; // foto > 2 menit harus diulang
   const FONT = "'Plus Jakarta Sans','Inter','Segoe UI',Roboto,Arial,sans-serif";
   const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
@@ -342,7 +342,7 @@ const AttendancePhoto = (function () {
     { id: "warm",      label: "Hangat",   sm: 0.45, br: 0.26, wm: 0.60, bl: 0.25, gl: 0.25 }
   ];
   const BEAUTY_DEFAULT = { on: true, preset: "natural", level: 60 };
-  const CW = 720, PW = 576;    // lebar foto hasil & preview WebGL; tinggi mengikuti rasio layar (3:4 … 9:16)
+  const CW = 1080, PW = 720, FW = 720;   // foto hasil 1080, preview WebGL 720, jalur 2D cadangan 720;    // lebar foto hasil & preview WebGL; tinggi mengikuti rasio layar (3:4 … 9:16)
 
   function loadBeautyPrefs() {
     try {
@@ -388,7 +388,7 @@ const AttendancePhoto = (function () {
   const FRAG = [
     "#ifdef GL_FRAGMENT_PRECISION_HIGH", "precision highp float;", "#else", "precision mediump float;", "#endif",
     "varying vec2 vUv;uniform sampler2D uTex;uniform vec2 uScale,uPx;",
-    "uniform float uMirror,uR,uFloor,uEV,uGl;uniform vec4 uFace,uA;",
+    "uniform float uMirror,uR,uFloor,uEV,uGl,uNR,uSh;uniform vec4 uFace,uA;",
     "vec3 tx(vec2 o){vec2 u=o;if(uMirror>.5)u.x=1.-u.x;return texture2D(uTex,(u-.5)*uScale+.5).rgb;}",
     "float skin(vec3 c){float Y=dot(c,vec3(.299,.587,.114));",
     " float cb=.5-.168736*c.r-.331264*c.g+.5*c.b,cr=.5+.5*c.r-.418688*c.g-.081312*c.b;",
@@ -399,7 +399,15 @@ const AttendancePhoto = (function () {
     "vec3 softl(vec3 b,vec3 s){vec3 d=mix(sqrt(b),((16.*b-12.)*b+4.)*b,step(b,vec3(.25)));",
     " return mix(b-(1.-2.*s)*b*(1.-b),b+(2.*s-1.)*(d-b),step(.5,s));}",
     "void main(){",
-    " vec3 c0=tx(vUv);float sk=skin(c0);",
+    " vec3 raw=tx(vUv);vec3 nb=raw;float wn=1.;vec3 bx=raw;",
+    " float nv=.004+uNR*.03;",
+    " for(int k=0;k<4;k++){float ak=float(k)*1.5708+.7854;vec2 dk=vec2(cos(ak),sin(ak))*uPx;",
+    "  vec3 s1=tx(vUv+dk*1.3);vec3 d1=s1-raw;float w1=exp(-dot(d1,d1)/nv);nb+=s1*w1;wn+=w1;",
+    "  bx+=tx(vUv+dk*3.2);}",
+    " nb/=wn;bx/=5.;",
+    " vec3 c0=mix(raw,nb,uNR);",
+    " c0+=clamp(nb-bx,-.07,.07)*uSh*1.6;c0=clamp(c0,0.,1.);",
+    " float sk=skin(c0);",
     " vec2 q=(vUv-uFace.xy)/uFace.zw;float fw=max(uFloor,1.-smoothstep(1.,2.2,dot(q,q)));",
     " float m=sk*fw;vec3 o=c0;",
     " if(uA.x>.001&&m>.01){vec3 acc=c0;float ws=1.;",
@@ -415,6 +423,7 @@ const AttendancePhoto = (function () {
     "   g+=tx(vUv+vec2(cos(a),sin(a))*uR*2.4*uPx);}",
     "  g/=8.;o=1.-(1.-o)*(1.-g*uGl*.13);}",
     " o*=exp2(uEV);o=pow(max(o,vec3(0.)),vec3(1./(1.+uEV*.35)));",
+    " vec3 hx=max(o-.78,0.)/.22;o=mix(o,.78+.22*hx/(1.+hx),step(.78,o));",
     " o=mix(o,o*o*(3.-2.*o),.12);",
     " gl_FragColor=vec4(o,1.);}"
   ].join("\n");
@@ -447,7 +456,7 @@ const AttendancePhoto = (function () {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const U = {};
-    ["uTex", "uScale", "uPx", "uMirror", "uR", "uFloor", "uEV", "uGl", "uFace", "uA"].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    ["uTex", "uScale", "uPx", "uMirror", "uR", "uFloor", "uEV", "uGl", "uNR", "uSh", "uFace", "uA"].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
     gl.uniform1i(U.uTex, 0);
 
     /** o: { video, mirror, face:{cx,cy,w,h}|null, p:{sm,br,wm,bl,gl}|null, ev } */
@@ -472,6 +481,8 @@ const AttendancePhoto = (function () {
       gl.uniform4f(U.uA, p ? p.sm : 0, p ? p.br : 0, p ? p.wm : 0, p ? p.bl : 0);
       gl.uniform1f(U.uGl, p ? p.gl : 0);
       gl.uniform1f(U.uEV, o.ev || 0);
+      gl.uniform1f(U.uNR, o.nr == null ? 0.4 : o.nr);
+      gl.uniform1f(U.uSh, o.sh == null ? 0.5 : o.sh);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     return { render, lost: () => gl.isContextLost() };
@@ -642,7 +653,7 @@ const AttendancePhoto = (function () {
     // Rasio kamera mengikuti layar (edge-to-edge): dibatasi 3:4 … 9:16. Foto hasil memakai rasio yang sama (WYSIWYG).
     const vv = window.visualViewport, vwid = vv ? vv.width : window.innerWidth, vhei = vv ? vv.height : window.innerHeight;
     const ar = Math.max(0.5625, Math.min(0.75, vwid / Math.max(300, vhei - 110)));
-    const CH = Math.round(CW / ar), PH = Math.round(PW / ar);
+    const CH = Math.round(CW / ar), PH = Math.round(PW / ar), FH = Math.round(FW / ar);
     // Listener klik dari pembukaan sebelumnya menumpuk di container yang sama → bersihkan.
     if (container.__attAbort) container.__attAbort.abort();
     const abort = container.__attAbort = new AbortController();
@@ -752,15 +763,15 @@ const AttendancePhoto = (function () {
       state.gl = null;
       if (!forceFallback && !window.__ATT_NOGL) state.gl = createGL(view);
       if (!state.gl) {
-        if (view.width !== CW) { view.width = CW; view.height = CH; }
-        ctx2d = view.getContext("2d"); beauty2d = createBeauty(CW, CH);
+        if (view.width !== FW) { view.width = FW; view.height = FH; }
+        ctx2d = view.getContext("2d"); beauty2d = createBeauty(FW, FH);
       }
       stage.dataset.engine = state.gl ? "gl" : "2d";
     }
     initView(false);
     view.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
-      const nc = document.createElement("canvas"); nc.className = "lx-canvas"; nc.width = CW; nc.height = CH;
+      const nc = document.createElement("canvas"); nc.className = "lx-canvas"; nc.width = FW; nc.height = FH;
       view.replaceWith(nc); view = nc; initView(true); state.dirty = true;
     });
 
@@ -828,13 +839,13 @@ const AttendancePhoto = (function () {
       if (state.gl) {
         const W = capture ? CW : PW, H = capture ? CH : PH;
         if (view.width !== W || view.height !== H) { view.width = W; view.height = H; }
-        state.gl.render({ video, mirror, face: faceFor(), p: bp, ev: state.ev });
+        state.gl.render({ video, mirror, face: faceFor(), p: bp, ev: state.ev, nr: state.nr, sh: state.sh });
         return;
       }
-      const vw = video.videoWidth, vh = video.videoHeight, sc = Math.max(CW / vw, CH / vh), sw = CW / sc, sh = CH / sc;
+      const vw = video.videoWidth, vh = video.videoHeight, sc = Math.max(FW / vw, FH / vh), sw = FW / sc, sh = FH / sc;
       ctx2d.save();
-      if (mirror) { ctx2d.translate(CW, 0); ctx2d.scale(-1, 1); }
-      ctx2d.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, CW, CH);
+      if (mirror) { ctx2d.translate(FW, 0); ctx2d.scale(-1, 1); }
+      ctx2d.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, FW, FH);
       ctx2d.restore();
       if (bp) {
         const f = faceFor(), t0 = performance.now();
@@ -911,7 +922,8 @@ const AttendancePhoto = (function () {
       else if (!r.face && !apiFresh && ++state.faceMiss >= 4) { state.face = null; applyFaceUi(false); }
       updateGuide(); autoCheck();
       const ref = r.lumFace != null ? r.lumFace : r.lum;
-      const ev = ref < 20 ? 0 : Math.max(0, Math.min(0.65, Math.log2(112 / Math.max(25, ref))));   // jangan perkuat noise saat nyaris gelap
+      const ev = ref < 20 ? 0 : Math.max(0, Math.min(0.5, Math.log2(105 / Math.max(25, ref))));
+      state.nr = Math.max(0.3, Math.min(0.85, (140 - ref) / 110)); state.sh = ref < 60 ? 0.35 : 0.65;   // makin gelap → redam noise lebih kuat, tajamkan lebih lembut   // jangan perkuat noise saat nyaris gelap
       state.ev += (ev - state.ev) * 0.15; state.dirty = true;
       if (ts - state.qAt > 700) { state.qAt = ts; updateQuality(); }
     }
@@ -954,7 +966,7 @@ const AttendancePhoto = (function () {
       if (state.stampDirty || ts - state.stampAt > 1000) drawStampOverlay();
       if (state.ready && video.videoWidth) {
         const vt = video.currentTime;
-        if (vt !== state.lastT || state.dirty) {
+        if ((vt !== state.lastT || state.dirty) && !state.shooting) {
           // Jalur 2D yang berat dijarangkan otomatis; WebGL jalan di setiap frame kamera baru.
           const gap = state.gl ? 0 : state.cost > 38 ? 120 : state.cost > 22 ? 90 : 66;
           if (ts - state.lastDraw >= gap) { state.lastDraw = ts; state.lastT = vt; state.dirty = false; renderView(false); }
@@ -968,6 +980,32 @@ const AttendancePhoto = (function () {
       shootBtn.disabled = !(state.ready && !state.addressPending && state.quality !== "bad") && !state.counting;
     }
 
+    /** Buka kamera dengan resolusi setinggi mungkin: coba potret 1080×1920 lalu lanskap 1920×1080, ambil yang piksel-nya terbanyak. */
+    async function openBestStream() {
+      const gum = (v) => navigator.mediaDevices.getUserMedia({ video: Object.assign({ facingMode: { ideal: state.facing } }, v), audio: false });
+      const tries = [
+        { width: { ideal: 1080 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } },
+        { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+        {}
+      ];
+      let best = null, bestPx = 0, lastErr = null;
+      for (let i = 0; i < tries.length; i++) {
+        let s;
+        try { s = await gum(tries[i]); } catch (e) { lastErr = e; if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) break; continue; }
+        const st = s.getVideoTracks()[0].getSettings ? s.getVideoTracks()[0].getSettings() : {};
+        const px = (st.width || 0) * (st.height || 0), long = Math.max(st.width || 0, st.height || 0);
+        if (px > bestPx || !best) { if (best) best.getTracks().forEach((t) => t.stop()); best = s; bestPx = px; } else s.getTracks().forEach((t) => t.stop());
+        if (long >= 1600) break;   // sudah cukup tajam
+      }
+      if (!best) throw lastErr || new Error("Kamera tidak tersedia");
+      try {   // fokus, eksposur & white balance otomatis terus-menerus bila didukung
+        const tr = best.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {}, adv = {};
+        ["focusMode", "exposureMode", "whiteBalanceMode"].forEach((k) => { if (caps[k] && caps[k].indexOf && caps[k].indexOf("continuous") >= 0) adv[k] = "continuous"; });
+        if (Object.keys(adv).length) tr.applyConstraints({ advanced: [adv] }).catch(() => {});
+      } catch (e) { /* abaikan */ }
+      return best;
+    }
+
     async function startStream() {
       state.ready = false; state.lum = null; state.quality = "wait"; state.face = null; state.faceSrc = ""; state.aligned = false; state.guide = ""; state.alignSteps = 0; state.ev = 0; state.lastT = -1;
       applyFaceUi(false); updateQuality();
@@ -979,9 +1017,7 @@ const AttendancePhoto = (function () {
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: state.facing }, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: false
-        });
+        const stream = await openBestStream();
         if (state.stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
         state.stream = stream; video.srcObject = stream;
         await video.play().catch(() => {});
@@ -1037,11 +1073,39 @@ const AttendancePhoto = (function () {
       shootBtn.classList.remove("is-counting");
     }
 
-    function shootNow() {
+    /** Tunggu frame kamera berikutnya (maks 120 ms). */
+    function nextFrame() {
+      return new Promise((res) => {
+        const t = setTimeout(res, 120);
+        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => { clearTimeout(t); res(); });
+        else { clearTimeout(t); setTimeout(res, 50); }
+      });
+    }
+    async function shootNow() {
+      if (state.shooting) return;
       cancelCount();
       if (!video.videoWidth) return;
-      renderView(true);                               // resolusi foto, TIDAK dicerminkan
-      octx.drawImage(view, 0, 0, CW, CH);
+      state.shooting = true;
+      try {
+        renderView(true);                               // resolusi foto, TIDAK dicerminkan
+        octx.globalAlpha = 1; octx.drawImage(view, 0, 0, CW, CH);
+        // Cahaya redup → rata-ratakan 3 frame untuk membuang noise; dibatalkan bila HP/wajah bergerak.
+        if (state.lum != null && state.lum < 100) {
+          const pc = document.createElement("canvas"); pc.width = 24; pc.height = 36;
+          const px = pc.getContext("2d", { willReadFrequently: true });
+          const sample = () => { px.drawImage(video, 0, 0, 24, 36); return px.getImageData(0, 0, 24, 36).data; };
+          const base = sample();
+          for (let k = 1; k < 3; k++) {
+            await nextFrame();
+            if (state.stopped || !video.videoWidth) break;
+            const cur = sample(); let d = 0;
+            for (let i = 1; i < cur.length; i += 4) d += Math.abs(cur[i] - base[i]);
+            if (d / (24 * 36) > 5) break;
+            renderView(true);
+            octx.globalAlpha = 1 / (k + 1); octx.drawImage(view, 0, 0, CW, CH); octx.globalAlpha = 1;
+          }
+        }
+      } finally { octx.globalAlpha = 1; state.shooting = false; }
       drawStamp(octx, CW, CH, stampData(new Date())); // stempel terbaru ditulis ke foto
       flashEl.classList.remove("is-on"); void flashEl.offsetWidth; flashEl.classList.add("is-on");
       try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) { /* abaikan */ }
