@@ -650,9 +650,207 @@ const AttendancePhoto = (function () {
    *  - pelacak wajah ringan (FaceDetector bila ada) → bingkai & filter mengikuti wajah
    *  - Mode Cantik + auto-exposure; preview selfie dicerminkan, hasil foto TIDAK dicerminkan
    */
+  /* ---------------------------- Mode kamera bawaan HP ----------------------------
+     Foto diambil oleh aplikasi kamera HP (HDR, fokus, noise reduction & sudut pandang normal — tanpa zoom),
+     lalu di sini hanya ditambah filter Cantik (opsional) + stempel jam/lokasi. Tanpa preview langsung → sangat ringan. */
+  const NATIVE_MAX_AGE_MS = 10 * 60 * 1000;
+  function isMobileDevice() {
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.maxTouchPoints > 1 && window.matchMedia && matchMedia("(pointer:coarse)").matches);
+  }
+  function decodeImageFile(file) {
+    const tryBitmap = () => createImageBitmap(file, { imageOrientation: "from-image", resizeWidth: 1620, resizeQuality: "high" })
+      .catch(() => createImageBitmap(file, { imageOrientation: "from-image" }));
+    if (window.createImageBitmap) return tryBitmap().catch(() => decodeViaImg(file));
+    return decodeViaImg(file);
+  }
+  function decodeViaImg(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { URL.revokeObjectURL(url); res(im); };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Foto tidak bisa dibaca")); };
+      im.src = url;
+    });
+  }
+
+  function openNative(opts) {
+    const { container, type, user, meta } = opts;
+    const AR = 0.75, CH = Math.round(CW / AR), SH = Math.round(SW / AR);   // 3:4 = rasio foto kamera HP → sudut pandang normal
+    if (container.__attAbort) container.__attAbort.abort();
+    const abort = container.__attAbort = new AbortController();
+    const isIn = type === "check-in";
+    const acc = Math.round(meta.accuracy || 0), accCls = acc <= 10 ? "ok" : acc <= 25 ? "warn" : "bad";
+    const who = escapeHtmlLocal((user && (user.name || user.fullName)) || "Karyawan");
+    const useLabel = isIn ? "Gunakan &amp; Absen Masuk" : "Gunakan &amp; Absen Pulang";
+    const state = { beauty: loadBeautyPrefs(), address: "", addressPending: true, code: genCode(), src: null, shot: null, busy: false, at: 0 };
+    const chips = ["off"].concat(PRESETS.map((p) => p.id)).map((id) => {
+      const p = PRESETS.find((x) => x.id === id) || { id: "off", label: "Tanpa filter" };
+      return `<button type="button" class="nx-chip" data-preset="${p.id}" role="radio" aria-checked="false"><i class="nx-dot nx-dot--${p.id}"></i>${p.label}</button>`;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="lx nx" data-type="${isIn ? "in" : "out"}" data-step="intro">
+        <header class="nx-top">
+          <button type="button" class="lx-icon" data-act="back" aria-label="Kembali">${ICO_BACK}</button>
+          <div class="lx-title"><small>VERIFIKASI WAJAH · ${who}</small><b>${isIn ? "Absen Masuk" : "Absen Pulang"}</b></div>
+        </header>
+        <div class="nx-stage">
+          <div class="nx-hero">
+            <span class="nx-orb"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.4-2h5.2L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></span>
+            <b>Selfie dengan kamera HP</b>
+            <small>Hadap kamera depan, pastikan wajah terlihat jelas dan cukup terang.</small>
+          </div>
+          <canvas class="nx-prev" width="${SW}" height="${SH}" aria-hidden="true"></canvas>
+          <img class="nx-shot" alt="Hasil foto absen" hidden />
+          <div class="nx-busy" hidden><i></i><span>Memproses foto…</span></div>
+        </div>
+        <div class="nx-filters" role="radiogroup" aria-label="Filter Mode Cantik"><span class="nx-fl">Mode Cantik</span><div class="nx-chips">${chips}</div></div>
+        <div class="nx-verify" hidden></div>
+        <div class="nx-actions">
+          <div class="nx-intro">
+            <button type="button" class="lx-btn lx-btn--primary nx-go" data-act="camera"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.4-2h5.2L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>Buka Kamera</button>
+            <button type="button" class="nx-link" data-act="inapp">Pakai kamera dalam aplikasi</button>
+          </div>
+          <div class="lx-review nx-review" hidden>
+            <button type="button" class="lx-btn lx-btn--ghost" data-act="retake">↺ Ulangi</button>
+            <button type="button" class="lx-btn lx-btn--primary" data-act="use">${useLabel}</button>
+          </div>
+        </div>
+        <input type="file" accept="image/*" capture="user" hidden />
+      </div>`;
+
+    const $ = (s) => container.querySelector(s);
+    const root = $(".nx"), prev = $(".nx-prev"), shotImg = $(".nx-shot"), busyEl = $(".nx-busy"), hero = $(".nx-hero");
+    const fileIn = $('input[type="file"]'), verifyEl = $(".nx-verify"), introBox = $(".nx-intro"), reviewBox = $(".nx-review"), useBtn = $('[data-act="use"]');
+    const pctx = prev.getContext("2d");
+
+    function stampData(now) {
+      return {
+        now, lat: meta.lat, lon: meta.lon, accuracy: meta.accuracy, distance: meta.distance,
+        heading: compassHeading, address: state.address, addressPending: state.addressPending,
+        type, name: (user && (user.name || user.fullName)) || "Karyawan",
+        userId: user && (user.username || user.employeeId || user.id) || "", code: state.code
+      };
+    }
+    // Pratinjau stempel (1×/detik) supaya pengguna tahu apa yang akan tertulis di foto.
+    function drawPrev() {
+      if (root.dataset.step !== "intro") return;
+      pctx.clearRect(0, 0, SW, SH);
+      const r = drawStamp(pctx, SW, SH, stampData(new Date()));
+      hero.style.bottom = ((1 - r.top) * 100 + 4).toFixed(1) + "%";
+    }
+    drawPrev();
+    const tick = setInterval(() => { if (!document.body.contains(root)) { clearInterval(tick); return; } drawPrev(); }, 1000);
+    abort.signal.addEventListener("abort", () => clearInterval(tick));
+    reverseGeocode(meta.lat, meta.lon).then((a) => { state.address = a; state.addressPending = false; drawPrev(); });
+
+    function paintChips() {
+      const b = state.beauty, cur = b.on ? b.preset : "off";
+      container.querySelectorAll(".nx-chip").forEach((el) => { const on = el.dataset.preset === cur; el.classList.toggle("is-on", on); el.setAttribute("aria-checked", String(on)); });
+    }
+    paintChips();
+
+    let gl = null, glView = null;
+    function ensureGL() {
+      if (gl !== null) return gl;
+      try { glView = document.createElement("canvas"); glView.width = CW; glView.height = CH; gl = createGL(glView) || false; } catch (e) { gl = false; }
+      return gl;
+    }
+    const out = document.createElement("canvas"); out.width = CW; out.height = CH;
+    /** Susun foto akhir: sumber (+ filter GPU ringan) + stempel → data URL. */
+    function compose() {
+      const octx = out.getContext("2d");
+      octx.drawImage(state.src, 0, 0, CW, CH);
+      const bp = beautyParams(state.beauty);
+      if (bp && ensureGL()) {
+        try {
+          gl.render({ video: state.src, mirror: false, face: null, p: bp, ev: 0, nr: 0.22, sh: 0.25, wb: null, taps: 14, gt: 8, temporal: false });
+          octx.drawImage(glView, 0, 0, CW, CH);
+        } catch (e) { /* tanpa filter bila GPU bermasalah */ }
+      }
+      drawStamp(octx, CW, CH, stampData(new Date(state.at)));
+      return out.toDataURL("image/jpeg", JPEG_QUALITY);
+    }
+    function show(dataUrl) {
+      const b = state.beauty, used = b.on && b.level > 0 && beautyParams(b);
+      state.shot = { dataUrl, at: state.at, address: state.address, heading: compassHeading };
+      shotImg.src = dataUrl; shotImg.hidden = false; prev.hidden = true; hero.hidden = true; busyEl.hidden = true;
+      root.dataset.step = "review"; introBox.hidden = true; reviewBox.hidden = false; verifyEl.hidden = false;
+      verifyEl.innerHTML = [
+        ["ok", "Foto dari kamera HP"], ["ok", "Dalam radius · " + Number(meta.distance || 0).toFixed(1) + " m"], [accCls, "Akurasi GPS ±" + acc + " m"],
+        ["ok", used ? "Filter " + (PRESETS.find((x) => x.id === b.preset) || PRESETS[0]).label : "Tanpa filter"]
+      ].map((r) => `<span class="nx-vi nx-vi--${r[0]}"><b>${r[0] === "ok" ? "✓" : "!"}</b>${r[1]}</span>`).join("");
+    }
+    async function handleFile(file) {
+      if (!file) return;
+      if (file.lastModified && Date.now() - file.lastModified > NATIVE_MAX_AGE_MS) {
+        if (typeof showToast === "function") showToast("Foto harus diambil langsung sekarang dengan kamera, bukan dari galeri.", "error");
+        return;
+      }
+      state.busy = true; busyEl.hidden = false; hero.hidden = true;
+      try {
+        const bmp = await decodeImageFile(file);
+        const bw = bmp.width, bh = bmp.height, sc = Math.max(CW / bw, CH / bh), sw = CW / sc, sh = CH / sc;
+        const c = document.createElement("canvas"); c.width = CW; c.height = CH;
+        const x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+        x.drawImage(bmp, (bw - sw) / 2, (bh - sh) / 2, sw, sh, 0, 0, CW, CH);
+        if (bmp.close) bmp.close();
+        state.src = c; state.at = Date.now();
+        if (state.addressPending) await Promise.race([new Promise((r) => { const t = setInterval(() => { if (!state.addressPending) { clearInterval(t); r(); } }, 120); }), new Promise((r) => setTimeout(r, 2500))]);
+        await new Promise((r) => setTimeout(r, 30));   // beri kesempatan UI menampilkan "Memproses"
+        show(compose());
+      } catch (err) {
+        busyEl.hidden = true; hero.hidden = false;
+        if (typeof showToast === "function") showToast((err && err.message) || "Gagal memproses foto.", "error");
+      } finally { state.busy = false; fileIn.value = ""; }
+    }
+    function retake() {
+      state.shot = null; state.src = null;
+      shotImg.hidden = true; prev.hidden = false; hero.hidden = false; busyEl.hidden = true;
+      root.dataset.step = "intro"; introBox.hidden = false; reviewBox.hidden = true; verifyEl.hidden = true; useBtn.disabled = false; useBtn.innerHTML = useLabel;
+      drawPrev();
+    }
+
+    fileIn.addEventListener("change", () => handleFile(fileIn.files && fileIn.files[0]), { signal: abort.signal });
+    container.addEventListener("click", async (e) => {
+      const chip = e.target.closest(".nx-chip");
+      if (chip && container.contains(chip)) {
+        const id = chip.dataset.preset;
+        if (id === "off") state.beauty.on = false; else { state.beauty.on = true; state.beauty.preset = id; if (!(state.beauty.level > 0)) state.beauty.level = 60; }
+        saveBeautyPrefs(state.beauty); paintChips();
+        if (state.src && !state.busy) { state.busy = true; busyEl.hidden = false; await new Promise((r) => setTimeout(r, 20)); show(compose()); state.busy = false; }
+        return;
+      }
+      const btn = e.target.closest("[data-act]");
+      if (!btn || !container.contains(btn)) return;
+      const act = btn.dataset.act;
+      if (act === "camera") { fileIn.click(); }
+      else if (act === "inapp") { open(Object.assign({}, opts, { forceInApp: true })); }
+      else if (act === "retake") { retake(); }
+      else if (act === "back") { opts.onCancel && opts.onCancel(); }
+      else if (act === "use") {
+        if (!state.shot) return;
+        if (Date.now() - state.shot.at > MAX_PREVIEW_AGE_MS) {
+          if (typeof showToast === "function") showToast("Foto sudah lebih dari 2 menit. Silakan ambil ulang.", "error");
+          retake(); return;
+        }
+        useBtn.disabled = true; useBtn.textContent = "Menyimpan…";
+        try {
+          const id = "ph_" + Date.now().toString(36) + "_" + state.code.slice(0, 5);
+          await savePhoto({ id, dataUrl: state.shot.dataUrl, code: state.code, type, userId: user && user.id, createdAt: state.shot.at, address: state.shot.address, lat: meta.lat, lon: meta.lon });
+          opts.onDone && opts.onDone({ id, code: state.code, address: state.shot.address, heading: state.shot.heading, capturedAt: state.shot.at });
+        } catch (err) {
+          useBtn.disabled = false; useBtn.innerHTML = useLabel;
+          if (typeof showToast === "function") showToast((err && err.message) || "Gagal menyimpan foto.", "error");
+        }
+      }
+    }, { signal: abort.signal });
+  }
+
+
   function open(opts) {
     startCompass(); // harus sinkron dari tap pengguna (syarat iOS)
     loadLogo();
+    if (!opts.forceInApp && isMobileDevice()) return openNative(opts);   // HP: pakai kamera bawaan
 
     const { container, type, user, meta } = opts;
     // Rasio kamera mengikuti layar (edge-to-edge): dibatasi 3:4 … 9:16. Foto hasil memakai rasio yang sama (WYSIWYG).
@@ -957,6 +1155,7 @@ const AttendancePhoto = (function () {
       try {   // fokus, eksposur & white balance otomatis terus-menerus bila didukung
         const tr = best.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {}, adv = {};
         ["focusMode", "exposureMode", "whiteBalanceMode"].forEach((k) => { if (caps[k] && caps[k].indexOf && caps[k].indexOf("continuous") >= 0) adv[k] = "continuous"; });
+        if (caps.zoom && typeof caps.zoom.min === "number") adv.zoom = caps.zoom.min;   // sudut pandang selebar mungkin (hindari tampilan ter-zoom)
         const ec = caps.exposureCompensation;   // sedikit terangkan eksposur kamera (lebih baik daripada menguatkan noise di shader)
         if (ec && typeof ec.max === "number" && ec.max > 0) { const st = ec.step || 0.1; adv.exposureCompensation = Math.min(ec.max, Math.round(0.7 / st) * st); }
         if (Object.keys(adv).length) tr.applyConstraints({ advanced: [adv] }).catch(() => {});
