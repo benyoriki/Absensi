@@ -124,7 +124,7 @@
 .lx .lx-bty__t[aria-pressed="true"]{background:linear-gradient(110deg,var(--a2),var(--a3)) !important; border-color:transparent !important; box-shadow:0 0 16px -3px var(--a3)}
 .lx-bty__t[aria-pressed="true"] svg{color:#fff; filter:none}
 .lx-presets{flex:1; display:flex; align-items:center; justify-content:space-between; gap:.2rem; padding:0 .25rem}
-.lx-bty[data-on="false"] .lx-presets,.lx-bty[data-on="false"] .lx-level{display:none}
+.lx-bty[data-on="false"] .lx-level{display:none}
 .lx .lx-preset{outline:0; box-shadow:none !important; background:transparent !important; border:0 !important; padding:.1rem; cursor:pointer}
 .lx-sw{position:relative; display:block; width:2.15rem; height:2.15rem; border-radius:50%; border:2px solid rgba(255,255,255,.2); transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; background:var(--sw)}
 .lx-sw::after{content:""; position:absolute; left:18%; top:12%; width:38%; height:30%; border-radius:50%; background:rgba(255,255,255,.55); filter:blur(2px)}
