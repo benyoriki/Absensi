@@ -461,7 +461,7 @@ const AttendancePhoto = (function () {
 
     /** o: { video, mirror, face:{cx,cy,w,h}|null, p:{sm,br,wm,bl,gl}|null, ev } */
     function render(o) {
-      const w = canvas.width, h = canvas.height, v = o.video, vw = v.videoWidth, vh = v.videoHeight;
+      const w = canvas.width, h = canvas.height, v = o.video, vw = v.videoWidth || v.width, vh = v.videoHeight || v.height;
       gl.viewport(0, 0, w, h);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
@@ -576,6 +576,8 @@ const AttendancePhoto = (function () {
         s[i] = skinProb(r, g, b); lab[i] = 0;
       }
       const lum = lumSum / N;
+      let skn = 0; for (let i = 0; i < N; i++) if (s[i] > 0.5) skn++;
+      const skinFrac = skn / N;
       // Komponen terhubung dari peta kulit (>0.45); pilih yang terbesar & paling dekat posisi selfie wajar.
       const px = prev ? prev.cx : 0.5, py = prev ? prev.cy : 0.4;
       let best = null, bestScore = 0, id = 0;
@@ -598,7 +600,7 @@ const AttendancePhoto = (function () {
         const score = cnt * pri;
         if (score > bestScore) { bestScore = score; best = { pts, cx, cy }; }
       }
-      if (!best || bestScore < 20) { prev = null; return { lum, lumFace: null, face: null }; }
+      if (!best || bestScore < 20) { prev = null; return { lum, lumFace: null, face: null, skinFrac }; }
       // Ukuran dari persentil 3–97 sumbu x (tahan noise) dan tepi atas persentil 3.
       const xs = new Uint16Array(W), ys = new Uint16Array(H);
       best.pts.forEach((i) => { const yy = (i / W) | 0; xs[i - yy * W]++; ys[yy]++; });
@@ -612,7 +614,7 @@ const AttendancePhoto = (function () {
       const xa = Math.max(0, Math.floor((face.cx - fw / 2) * W)), xb = Math.min(W - 1, Math.ceil((face.cx + fw / 2) * W));
       for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) { ls += yl[yy * W + xx]; ln++; }
       prev = { cx: best.cx, cy: best.cy };
-      return { lum, lumFace: ln ? ls / ln : lum, face };
+      return { lum, lumFace: ln ? ls / ln : lum, face, skinFrac };
     }
     return { step };
   }
@@ -833,19 +835,19 @@ const AttendancePhoto = (function () {
     function faceFor() { return state.face && performance.now() - state.faceAt < 1500 ? state.face : null; }
 
     /** Gambar satu frame ke `view`. capture=true → resolusi foto & tanpa cermin. */
-    function renderView(capture) {
+    function renderView(capture, src) {
       const mirror = !capture && state.facing === "user";
       const bp = state.beautyBroken ? null : beautyParams(state.beauty);
       if (state.gl) {
         const W = capture ? CW : PW, H = capture ? CH : PH;
         if (view.width !== W || view.height !== H) { view.width = W; view.height = H; }
-        state.gl.render({ video, mirror, face: faceFor(), p: bp, ev: state.ev, nr: state.nr, sh: state.sh });
+        state.gl.render({ video: src || video, mirror, face: faceFor(), p: bp, ev: state.ev, nr: state.nr, sh: state.sh });
         return;
       }
-      const vw = video.videoWidth, vh = video.videoHeight, sc = Math.max(FW / vw, FH / vh), sw = FW / sc, sh = FH / sc;
+      const S = src || video, vw = S.videoWidth || S.width, vh = S.videoHeight || S.height, sc = Math.max(FW / vw, FH / vh), sw = FW / sc, sh = FH / sc;
       ctx2d.save();
       if (mirror) { ctx2d.translate(FW, 0); ctx2d.scale(-1, 1); }
-      ctx2d.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, FW, FH);
+      ctx2d.drawImage(S, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, FW, FH);
       ctx2d.restore();
       if (bp) {
         const f = faceFor(), t0 = performance.now();
@@ -895,7 +897,8 @@ const AttendancePhoto = (function () {
       let aligned = false, guide = "";
       if (f) {
         const dx = Math.abs(f.cx - 0.5);
-        if (f.w < 0.30) guide = "Dekatkan wajah sedikit";
+        if (state.skinFrac > 0.5) guide = "Jauhkan wajah sedikit";
+        else if (f.w < 0.30) guide = "Dekatkan wajah sedikit";
         else if (f.w > 0.64) guide = "Jauhkan wajah sedikit";
         else if (dx > 0.14 || f.cy < 0.2 || f.cy > 0.56) guide = "Posisikan wajah di tengah bingkai";
         else aligned = true;
@@ -916,7 +919,7 @@ const AttendancePhoto = (function () {
       if (ts - state.trkAt < 200 || !state.ready || video.readyState < 2 || !video.videoWidth) return;
       state.trkAt = ts;
       let r; try { r = tracker.step(video); } catch (e) { return; }
-      state.lum = r.lum;
+      state.lum = r.lum; state.skinFrac = r.skinFrac;
       const apiFresh = state.faceSrc === "api" && performance.now() - state.faceAt < 1200;
       if (r.face && !apiFresh) setFace(r.face, "skin");
       else if (!r.face && !apiFresh && ++state.faceMiss >= 4) { state.face = null; applyFaceUi(false); }
@@ -1073,6 +1076,30 @@ const AttendancePhoto = (function () {
       shootBtn.classList.remove("is-counting");
     }
 
+    /** Foto diam resolusi penuh dari ISP kamera (HDR / pengurangan noise bawaan HP) via ImageCapture — seperti kamera aplikasi.
+        Dikembalikan sebagai kanvas CW×CH (crop "cover" sama seperti preview), atau null bila tidak didukung / gagal. */
+    async function grabStill() {
+      try {
+        const track = state.stream && state.stream.getVideoTracks()[0];
+        if (!track || !window.ImageCapture || track.readyState !== "live") return null;
+        state.ic = state.ic && state.ic.__t === track ? state.ic : Object.assign(new window.ImageCapture(track), { __t: track });
+        const blob = await Promise.race([state.ic.takePhoto(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3500))]);
+        if (!blob || !blob.size) return null;
+        const bmp = await createImageBitmap(blob, { imageOrientation: "from-image", resizeWidth: 1620, resizeQuality: "high" }).catch(() => createImageBitmap(blob, { imageOrientation: "from-image" }));
+        const vP = video.videoHeight > video.videoWidth, bP = bmp.height > bmp.width;
+        if (vP !== bP) { bmp.close && bmp.close(); return null; }      // orientasi tidak cocok → pakai frame video
+        // Perkecil bertahap supaya tidak aliasing, lalu crop "cover" ke CW×CH.
+        const sc = Math.max(CW / bmp.width, CH / bmp.height), sw = CW / sc, sh = CH / sc;
+        const c = document.createElement("canvas"); c.width = CW; c.height = CH;
+        const x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+        x.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, CW, CH);
+        bmp.close && bmp.close();
+        const d = x.getImageData(CW * 0.25, CH * 0.25, 8, 8).data; let l = 0; for (let i = 0; i < d.length; i += 4) l += d[i] + d[i + 1] + d[i + 2];
+        if (l / (d.length / 4 * 3) < 6) return null;                    // hitam = gagal
+        return c;
+      } catch (e) { return null; }
+    }
+
     /** Tunggu frame kamera berikutnya (maks 120 ms). */
     function nextFrame() {
       return new Promise((res) => {
@@ -1085,8 +1112,15 @@ const AttendancePhoto = (function () {
       if (state.shooting) return;
       cancelCount();
       if (!video.videoWidth) return;
-      state.shooting = true;
+      state.shooting = true; setMsg("Memproses foto…");
       try {
+        const still = await grabStill();
+        if (still) {                                     // jalur utama: foto diam ISP + filter GPU (seperti TikTok)
+          renderView(true, still);
+          octx.globalAlpha = 1; octx.drawImage(view, 0, 0, CW, CH);
+          state.usedStill = true;
+        } else {
+        state.usedStill = false;
         renderView(true);                               // resolusi foto, TIDAK dicerminkan
         octx.globalAlpha = 1; octx.drawImage(view, 0, 0, CW, CH);
         // Cahaya redup → rata-ratakan 3 frame untuk membuang noise; dibatalkan bila HP/wajah bergerak.
@@ -1105,7 +1139,8 @@ const AttendancePhoto = (function () {
             octx.globalAlpha = 1 / (k + 1); octx.drawImage(view, 0, 0, CW, CH); octx.globalAlpha = 1;
           }
         }
-      } finally { octx.globalAlpha = 1; state.shooting = false; }
+        }
+      } finally { octx.globalAlpha = 1; state.shooting = false; msg.hidden = true; stage.dataset.still = state.usedStill ? "1" : "0"; }
       drawStamp(octx, CW, CH, stampData(new Date())); // stempel terbaru ditulis ke foto
       flashEl.classList.remove("is-on"); void flashEl.offsetWidth; flashEl.classList.add("is-on");
       try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) { /* abaikan */ }
