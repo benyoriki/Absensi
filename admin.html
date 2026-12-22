@@ -56,14 +56,14 @@
 <meta name="apple-mobile-web-app-title" content="PT. Digital PRG" />
 <meta name="mobile-web-app-capable" content="yes" />
 <script>(function(){try{var t=JSON.parse(localStorage.getItem("rakabu_theme"));if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
-<link rel="stylesheet" href="style.css?v=62" />
+<link rel="stylesheet" href="style.css?v=63" />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
-<link rel="stylesheet" href="style-v43.css?v=62" />
-<link rel="stylesheet" href="style-v44.css?v=62" />
-<link rel="stylesheet" href="style-v46.css?v=62" />
-<link rel="stylesheet" href="style-v48.css?v=62" />
-<script src="adapt.js?v=62"></script>
+<link rel="stylesheet" href="style-v43.css?v=63" />
+<link rel="stylesheet" href="style-v44.css?v=63" />
+<link rel="stylesheet" href="style-v46.css?v=63" />
+<link rel="stylesheet" href="style-v48.css?v=63" />
+<script src="adapt.js?v=63"></script>
 </head>
 <body class="pg-admin">
 <div id="app-loading-screen" class="dl" role="status" aria-live="polite" aria-label="Memuat halaman">
@@ -451,7 +451,9 @@
           </dl>
           <p class="fine-print mt-1" id="setting-updated-note" style="display:none"></p>
           <div style="display:flex;gap:.6em;flex-wrap:wrap;margin-top:1em">
-            <button id="edit-office-location-btn" type="button" class="btn btn--primary" style="flex:1;min-width:180px">📍 Ubah Lokasi Kantor</button>
+            <button id="office-move-here-btn" type="button" class="btn btn--primary" style="flex:1 1 100%">📍 Pindahkan Titik Absen ke Posisi Saya</button>
+            <p class="fine-print" id="office-move-status" role="status" style="flex:1 1 100%;margin:0" hidden></p>
+            <button id="edit-office-location-btn" type="button" class="btn btn--ghost" style="flex:1;min-width:180px">🗺️ Pilih di Peta</button>
             <button id="setting-open-maps-btn" type="button" class="btn btn--ghost" style="flex:1;min-width:180px">Buka di Google Maps</button>
           </div>
         </section>
@@ -666,6 +668,8 @@
       <p class="fine-print text-sm" id="office-paste-status" style="min-height:1.2em"></p>
       <button type="button" class="lp__btn" style="width:100%;white-space:normal" id="office-use-my-location-btn">📡 Kalibrasi di Lokasi (berdiri di titik absen, ±20 detik)</button>
       <p class="fine-print text-sm" id="office-geo-status" style="min-height:1.2em"></p>
+      <details class="mt-1">
+      <summary style="cursor:pointer;font-weight:700;padding:.5em 0">⚙️ Pengaturan lanjutan (radius, koordinat, link)</summary>
       <div class="field-row mt-1">
         <div><label for="office-lat">Latitude</label><input id="office-lat" type="text" inputmode="decimal" placeholder="-6.4569020" required /></div>
         <div><label for="office-lon">Longitude</label><input id="office-lon" type="text" inputmode="decimal" placeholder="106.7299540" required /></div>
@@ -680,13 +684,14 @@
       <label for="office-maps-url">Link Google Maps (opsional)</label>
       <input id="office-maps-url" type="url" placeholder="https://maps.app.goo.gl/..." />
       <p class="fine-print">Kosongkan untuk membuat link otomatis dari koordinat di atas.</p>
+      </details>
       <p class="fine-print" id="office-location-error" style="display:none;color:var(--danger-600);font-weight:600"></p>
       <div class="lp__sync">
-        <p class="fine-print" style="margin:0 0 .5em"><b>Penting:</b> pengaturan ini tersimpan di browser perangkat ini. Agar <b>semua HP karyawan</b> memakai titik yang sama, salin kode di bawah ke <code>config.js</code> lalu unggah ke GitHub (naikkan <code>SETTINGS_VERSION</code>).</p>
+        <p class="fine-print" style="margin:0 0 .5em"><b>Penting:</b> lokasi tersimpan di HP ini saja dan tidak berubah sampai Admin HR mengubahnya. Agar <b>HP karyawan</b> ikut pindah, salin kode di bawah ke <code>config.js</code> lalu unggah ke GitHub.</p>
         <button type="button" class="lp__btn" style="width:100%" id="office-copy-config-btn">📋 Salin kode untuk config.js</button>
       </div>
       <div class="lp__foot">
-        <button type="button" class="btn btn--danger-ghost btn--sm" id="office-reset-default-btn">Default</button>
+        <button type="button" class="btn btn--danger-ghost btn--sm" id="office-reset-default-btn">Reset Awal</button>
         <button type="submit" class="btn btn--primary" style="flex:1">Simpan Lokasi</button>
       </div>
     </form>
@@ -728,18 +733,18 @@
 
 <div id="toast-region" class="toast-region" aria-live="polite"></div>
 
-<script src="config.js?v=62"></script>
-<script src="store.js?v=62"></script>
-<script src="demo-data.js?v=62"></script>
-<script src="ui-common.js?v=62"></script>
-<script src="modal.js?v=62"></script>
-<script src="geo.js?v=62"></script>
-<script src="location-picker.js?v=62"></script>
-<script src="chat.js?v=62"></script>
-<script src="photo.js?v=62"></script>
-<script src="report-export.js?v=62"></script>
-<script src="ui-enhance.js?v=62"></script>
-<script src="admin.js?v=62"></script>
-<script src="ui-v42.js?v=62"></script>
+<script src="config.js?v=63"></script>
+<script src="store.js?v=63"></script>
+<script src="demo-data.js?v=63"></script>
+<script src="ui-common.js?v=63"></script>
+<script src="modal.js?v=63"></script>
+<script src="geo.js?v=63"></script>
+<script src="location-picker.js?v=63"></script>
+<script src="chat.js?v=63"></script>
+<script src="photo.js?v=63"></script>
+<script src="report-export.js?v=63"></script>
+<script src="ui-enhance.js?v=63"></script>
+<script src="admin.js?v=63"></script>
+<script src="ui-v42.js?v=63"></script>
 </body>
 </html>

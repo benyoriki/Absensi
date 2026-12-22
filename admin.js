@@ -27,6 +27,7 @@
       el.avatarBtn.innerHTML = avatarMarkup(admin);
       initClock();
       renderAll();
+      if (location.hash) route(location.hash.replace("#", ""));
       ChatUI.init(admin);
     } catch (err) {
       // Lihat catatan yang sama di employee.js: tampilkan error yang
@@ -44,7 +45,7 @@
       "ea-user","ea-date","ea-checkin","ea-checkout","ea-status","ea-note",
       "shift-grid","shift-users-tbody","add-shift-btn",
       "shift-modal","shift-modal-close","shift-form","shift-id","shift-name","shift-start","shift-end","shift-days-picker","shift-note","shift-delete-btn",
-      "edit-office-location-btn","setting-updated-note",
+      "edit-office-location-btn","office-move-here-btn","office-move-status","setting-updated-note",
       "office-location-modal","office-location-close","office-location-form","office-use-my-location-btn","office-geo-status",
       "office-lat","office-lon","office-radius","office-outside-radius","office-maps-url","office-location-error","office-reset-default-btn",
       "dash-greeting","dash-subtitle","action-center","ac-total","watch-list","watch-n-belum","watch-n-terlambat","watch-n-cuti","quick-actions",
@@ -182,6 +183,7 @@
 
     // Ubah Lokasi Kantor
     el.editOfficeLocationBtn.addEventListener("click", openOfficeLocationModal);
+    el.officeMoveHereBtn.addEventListener("click", onMoveOfficeHere);
     el.officeLocationClose.addEventListener("click", () => Modal.hide("office-location-modal"));
     el.officeLocationForm.addEventListener("submit", onSubmitOfficeLocation);
     el.officeUseMyLocationBtn.addEventListener("click", onUseMyLocation);
@@ -1382,8 +1384,8 @@
   function onCopyConfigSnippet() {
     const p = officeLatLon();
     if (!p) { showToast("Isi latitude & longitude dulu.", "danger"); return; }
-    const snippet = `OFFICE_LOCATION: {\n    latitude: ${p.lat.toFixed(7)},\n    longitude: ${p.lon.toFixed(7)}\n  },\n  OFFICE_MAPS_URL: "https://www.google.com/maps?q=${p.lat.toFixed(7)},${p.lon.toFixed(7)}",\n  OFFICE_CALIBRATED: true,\n  SETTINGS_VERSION: ${(CONFIG.SETTINGS_VERSION || 0) + 1},`;
-    const done = () => showToast("Kode disalin. Tempel menggantikan blok OFFICE_LOCATION di config.js.", "success");
+    const snippet = `OFFICE_LOCATION: {\n    latitude: ${p.lat.toFixed(7)},\n    longitude: ${p.lon.toFixed(7)}\n  },\n  OFFICE_MAPS_URL: "https://www.google.com/maps?q=${p.lat.toFixed(7)},${p.lon.toFixed(7)}",\n  OFFICE_CALIBRATED: true,`;
+    const done = () => showToast("Kode disalin. Di config.js, ganti bagian OFFICE_LOCATION sampai OFFICE_CALIBRATED.", "success");
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(snippet).then(done, () => window.prompt("Salin kode ini:", snippet));
     else window.prompt("Salin kode ini:", snippet);
   }
@@ -1438,6 +1440,46 @@
     showToast("Lokasi kantor berhasil diperbarui. Semua karyawan aktif telah diberi tahu.", "success");
     Modal.hide("office-location-modal");
     renderPengaturan();
+  }
+
+  /** Satu tombol: kunci GPS → konfirmasi → simpan sebagai titik absen baru. */
+  let moving = null;
+  function onMoveOfficeHere() {
+    if (moving) { moving.cancel(); return; }
+    const btn = el.officeMoveHereBtn, label = btn.textContent;
+    const say = (text, color) => {
+      el.officeMoveStatus.hidden = false;
+      el.officeMoveStatus.style.color = color || "var(--text-500)";
+      el.officeMoveStatus.textContent = text;
+    };
+    btn.textContent = "⏹ Batalkan";
+    say("📡 Mencari posisi Anda… diam di titik absen yang baru.");
+    moving = getCurrentPositionOnce({
+      maxWaitMs: 20000, targetAccuracy: 10, minSamples: 5,
+      onProgress: (p) => say(`📡 Mengunci GPS… ±${Math.round(p.accuracy)} m`)
+    });
+    moving.then((res) => {
+      const f = res.fix, acc = Math.round(f.accuracy);
+      if (f.accuracy > CONFIG.MAX_ACCEPTABLE_ACCURACY) {
+        say(`❌ Sinyal GPS lemah (±${acc} m). Coba di area terbuka, atau pakai "Pilih di Peta".`, "var(--danger-600)");
+        return;
+      }
+      el.officeMoveStatus.hidden = true;
+      const dist = Math.round(haversineDistance(CONFIG.OFFICE_LOCATION.latitude, CONFIG.OFFICE_LOCATION.longitude, f.lat, f.lon));
+      askConfirm("Pindahkan titik absen?", `Titik baru: ${f.lat.toFixed(7)}, ${f.lon.toFixed(7)} (akurasi ±${acc} m), berjarak ${dist} m dari titik sekarang.`, () => {
+        const result = Store.saveOfficeSettings({
+          latitude: f.lat, longitude: f.lon,
+          attendanceRadius: CONFIG.ATTENDANCE_RADIUS,
+          outsideAreaRadius: CONFIG.OUTSIDE_AREA_RADIUS,
+          gpsToleranceMax: CONFIG.GPS_TOLERANCE_MAX
+        }, admin.name);
+        if (!result.ok) { say("❌ " + result.error, "var(--danger-600)"); return; }
+        showToast("Titik absen dipindahkan dan tersimpan di HP ini.", "success");
+        renderPengaturan();
+      });
+    }).catch((err) => {
+      say("❌ " + (err && err.message ? err.message : "Gagal mengambil lokasi."), "var(--danger-600)");
+    }).finally(() => { moving = null; btn.textContent = label; });
   }
 
   function onResetOfficeLocation() {

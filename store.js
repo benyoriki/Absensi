@@ -671,16 +671,10 @@ const Store = (function () {
     };
   }
 
+  // v63: lokasi yang disimpan Admin HR TIDAK PERNAH dibuang otomatis (termasuk
+  // saat config.js / SETTINGS_VERSION berubah). Hanya berubah lewat menu admin.
   function getOfficeSettings() {
-    const saved = read(KEYS.officeSettings, null);
-    // Pengaturan lama (versi berbeda dari CONFIG.SETTINGS_VERSION) dibuang
-    // supaya titik/radius baru di config.js langsung berlaku di semua HP.
-    if (saved && typeof CONFIG !== "undefined" && CONFIG.SETTINGS_VERSION &&
-        saved.configVersion !== CONFIG.SETTINGS_VERSION) {
-      localStorage.removeItem(KEYS.officeSettings);
-      return null;
-    }
-    return saved;
+    return read(KEYS.officeSettings, null);
   }
 
   /** Menerapkan pengaturan (dari localStorage atau baru disimpan) ke objek
@@ -707,7 +701,13 @@ const Store = (function () {
     const result = validateOfficeSettings(input);
     if (!result.ok) return result;
     const settings = { ...result.data, updatedAt: Date.now(), updatedBy: adminName || "Admin", configVersion: (typeof CONFIG !== "undefined" ? CONFIG.SETTINGS_VERSION : undefined) };
-    write(KEYS.officeSettings, settings);
+    if (!write(KEYS.officeSettings, settings)) {
+      return { ok: false, error: "Gagal menyimpan: penyimpanan HP penuh atau diblokir browser (mode samaran)." };
+    }
+    // Minta browser agar data situs ini tidak dihapus otomatis saat memori HP menipis.
+    if (typeof navigator !== "undefined" && navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
     applyOfficeSettingsToConfig(settings);
     getUsers().filter(u => u.role === "employee" && u.status === "active").forEach(u => {
       addNotification({
