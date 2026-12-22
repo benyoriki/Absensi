@@ -137,7 +137,7 @@
 .lp__moved{margin:.5rem 0 0; font-size:.8rem; font-weight:600; min-height:1.2em}
 .lp__sync{margin-top:1rem; padding:.8rem; border-radius:.9rem; border:1px dashed var(--border,rgba(120,140,180,.45))}
 .lp__sync code{font-size:.85em}
-.lp__foot{position:sticky; bottom:-1px; display:flex; gap:.8em; margin:1rem -1px -1px; padding:.8rem 0 .2rem; background:var(--surface,var(--card,#fff)); z-index:5}
+.lp__foot{position:sticky; bottom:-1px; display:flex; flex-wrap:wrap; gap:.8em; margin:1rem -1px -1px; padding:.8rem 0 .2rem; background:var(--surface,var(--card,#fff)); z-index:5}
 .lp{margin-bottom:.9rem}
 
 /* ==========================================================================

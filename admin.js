@@ -45,7 +45,7 @@
       "ea-user","ea-date","ea-checkin","ea-checkout","ea-status","ea-note",
       "shift-grid","shift-users-tbody","add-shift-btn",
       "shift-modal","shift-modal-close","shift-form","shift-id","shift-name","shift-start","shift-end","shift-days-picker","shift-note","shift-delete-btn",
-      "edit-office-location-btn","office-move-here-btn","office-move-status","setting-updated-note",
+      "edit-office-location-btn","office-move-here-btn","office-move-status","office-quick-input","office-quick-save-btn","office-foot-error","setting-updated-note",
       "office-location-modal","office-location-close","office-location-form","office-use-my-location-btn","office-geo-status",
       "office-lat","office-lon","office-radius","office-outside-radius","office-maps-url","office-location-error","office-reset-default-btn",
       "dash-greeting","dash-subtitle","action-center","ac-total","watch-list","watch-n-belum","watch-n-terlambat","watch-n-cuti","quick-actions",
@@ -184,6 +184,8 @@
     // Ubah Lokasi Kantor
     el.editOfficeLocationBtn.addEventListener("click", openOfficeLocationModal);
     el.officeMoveHereBtn.addEventListener("click", onMoveOfficeHere);
+    el.officeQuickSaveBtn.addEventListener("click", onQuickSave);
+    el.officeQuickInput.addEventListener("keydown", (e) => { if (e.key === "Enter") onQuickSave(); });
     el.officeLocationClose.addEventListener("click", () => Modal.hide("office-location-modal"));
     el.officeLocationForm.addEventListener("submit", onSubmitOfficeLocation);
     el.officeUseMyLocationBtn.addEventListener("click", onUseMyLocation);
@@ -1258,9 +1260,9 @@
     if (saved && saved.updatedAt) {
       const d = new Date(saved.updatedAt);
       const timeStr = d.toTimeString().slice(0, 5);
-      el.settingUpdatedNote.textContent = `Terakhir diubah oleh ${saved.updatedBy || "Admin"} pada ${formatDateID(Store.localDateKey(d))} pukul ${timeStr}.`;
+      el.settingUpdatedNote.textContent = `Versi 64. Terakhir diubah oleh ${saved.updatedBy || "Admin"} pada ${formatDateID(Store.localDateKey(d))} pukul ${timeStr}.`;
     } else {
-      el.settingUpdatedNote.textContent = "Masih memakai koordinat bawaan dari config.js (belum pernah diubah lewat menu ini).";
+      el.settingUpdatedNote.textContent = "Versi 64. Masih memakai koordinat bawaan dari config.js (belum pernah diubah lewat menu ini).";
     }
   }
 
@@ -1287,6 +1289,7 @@
     el.officeMoved.textContent = "";
     el.officeLocationError.style.display = "none";
     el.officeLocationError.textContent = "";
+    el.officeFootError.hidden = true;
     Modal.show("office-location-modal");
     initPicker();
   }
@@ -1421,25 +1424,46 @@
     }).finally(() => { calibrating = null; btn.textContent = label; });
   }
 
+  /** Semua cara memindahkan titik berakhir di sini. Kegagalan selalu ditampilkan. */
+  function saveOfficePoint(lat, lon, extra) {
+    let result;
+    try {
+      result = Store.saveOfficeSettings(Object.assign({
+        latitude: lat, longitude: lon,
+        attendanceRadius: CONFIG.ATTENDANCE_RADIUS,
+        outsideAreaRadius: CONFIG.OUTSIDE_AREA_RADIUS,
+        gpsToleranceMax: CONFIG.GPS_TOLERANCE_MAX
+      }, extra), admin.name);
+    } catch (e) {
+      result = { ok: false, error: "Gagal menyimpan: " + e.message };
+    }
+    if (result.ok) {
+      showToast("Titik absen tersimpan di HP ini.", "success");
+      renderPengaturan();
+    }
+    return result;
+  }
+
   function onSubmitOfficeLocation(e) {
     e.preventDefault();
-    const result = Store.saveOfficeSettings({
-      latitude: el.officeLat.value,
-      longitude: el.officeLon.value,
+    const p = officeLatLon();
+    const result = saveOfficePoint(p ? p.lat : el.officeLat.value, p ? p.lon : el.officeLon.value, {
       attendanceRadius: el.officeRadius.value,
       outsideAreaRadius: el.officeOutsideRadius.value,
       gpsToleranceMax: el.officeGpsTolerance.value,
       mapsUrl: el.officeMapsUrl.value
-    }, admin.name);
-    if (!result.ok) {
-      el.officeLocationError.textContent = result.error;
-      el.officeLocationError.style.display = "";
-      return;
-    }
-    el.officeLocationError.style.display = "none";
-    showToast("Lokasi kantor berhasil diperbarui. Semua karyawan aktif telah diberi tahu.", "success");
-    Modal.hide("office-location-modal");
-    renderPengaturan();
+    });
+    el.officeFootError.hidden = result.ok;
+    el.officeFootError.textContent = result.ok ? "" : result.error;
+    if (result.ok) Modal.hide("office-location-modal");
+  }
+
+  function onQuickSave() {
+    const r = parseMapsInput(el.officeQuickInput.value);
+    if (r.error) { window.alert(r.error); return; }
+    const result = saveOfficePoint(r.lat, r.lon);
+    if (result.ok) el.officeQuickInput.value = "";
+    else window.alert(result.error);
   }
 
   /** Satu tombol: kunci GPS → konfirmasi → simpan sebagai titik absen baru. */
@@ -1460,22 +1484,12 @@
     });
     moving.then((res) => {
       const f = res.fix, acc = Math.round(f.accuracy);
-      if (f.accuracy > CONFIG.MAX_ACCEPTABLE_ACCURACY) {
-        say(`❌ Sinyal GPS lemah (±${acc} m). Coba di area terbuka, atau pakai "Pilih di Peta".`, "var(--danger-600)");
-        return;
-      }
       el.officeMoveStatus.hidden = true;
       const dist = Math.round(haversineDistance(CONFIG.OFFICE_LOCATION.latitude, CONFIG.OFFICE_LOCATION.longitude, f.lat, f.lon));
-      askConfirm("Pindahkan titik absen?", `Titik baru: ${f.lat.toFixed(7)}, ${f.lon.toFixed(7)} (akurasi ±${acc} m), berjarak ${dist} m dari titik sekarang.`, () => {
-        const result = Store.saveOfficeSettings({
-          latitude: f.lat, longitude: f.lon,
-          attendanceRadius: CONFIG.ATTENDANCE_RADIUS,
-          outsideAreaRadius: CONFIG.OUTSIDE_AREA_RADIUS,
-          gpsToleranceMax: CONFIG.GPS_TOLERANCE_MAX
-        }, admin.name);
-        if (!result.ok) { say("❌ " + result.error, "var(--danger-600)"); return; }
-        showToast("Titik absen dipindahkan dan tersimpan di HP ini.", "success");
-        renderPengaturan();
+      const warn = f.accuracy > CONFIG.MAX_ACCEPTABLE_ACCURACY ? " PERHATIAN: sinyal GPS lemah, titik bisa meleset." : "";
+      askConfirm("Pindahkan titik absen?", `Titik baru: ${f.lat.toFixed(7)}, ${f.lon.toFixed(7)} (akurasi ±${acc} m), berjarak ${dist} m dari titik sekarang.${warn}`, () => {
+        const result = saveOfficePoint(f.lat, f.lon);
+        if (!result.ok) say("❌ " + result.error, "var(--danger-600)");
       });
     }).catch((err) => {
       say("❌ " + (err && err.message ? err.message : "Gagal mengambil lokasi."), "var(--danger-600)");

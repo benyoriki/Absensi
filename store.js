@@ -673,8 +673,24 @@ const Store = (function () {
 
   // v63: lokasi yang disimpan Admin HR TIDAK PERNAH dibuang otomatis (termasuk
   // saat config.js / SETTINGS_VERSION berubah). Hanya berubah lewat menu admin.
+  // Cadangan di cookie, dipakai hanya bila localStorage menolak menyimpan.
+  const OFFICE_COOKIE = "rakabu_office";
+  function readOfficeCookie() {
+    try {
+      const m = document.cookie.match(new RegExp("(?:^|; )" + OFFICE_COOKIE + "=([^;]*)"));
+      return m ? JSON.parse(decodeURIComponent(m[1])) : null;
+    } catch (e) { return null; }
+  }
+  function writeOfficeCookie(value) {
+    try {
+      document.cookie = OFFICE_COOKIE + "=" + (value ? encodeURIComponent(JSON.stringify(value)) : "") +
+        "; max-age=" + (value ? 34560000 : 0) + "; SameSite=Lax";
+    } catch (e) { /* cookie diblokir */ }
+  }
   function getOfficeSettings() {
-    return read(KEYS.officeSettings, null);
+    const a = read(KEYS.officeSettings, null), b = readOfficeCookie();
+    if (a && b) return (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
+    return a || b;
   }
 
   /** Menerapkan pengaturan (dari localStorage atau baru disimpan) ke objek
@@ -701,8 +717,14 @@ const Store = (function () {
     const result = validateOfficeSettings(input);
     if (!result.ok) return result;
     const settings = { ...result.data, updatedAt: Date.now(), updatedBy: adminName || "Admin", configVersion: (typeof CONFIG !== "undefined" ? CONFIG.SETTINGS_VERSION : undefined) };
-    if (!write(KEYS.officeSettings, settings)) {
-      return { ok: false, error: "Gagal menyimpan: penyimpanan HP penuh atau diblokir browser (mode samaran)." };
+    if (write(KEYS.officeSettings, settings)) {
+      writeOfficeCookie(null);
+    } else {
+      writeOfficeCookie(settings);
+      const back = readOfficeCookie();
+      if (!back || back.updatedAt !== settings.updatedAt) {
+        return { ok: false, error: "Gagal menyimpan: penyimpanan browser penuh atau diblokir. Matikan mode samaran atau kosongkan memori HP, lalu coba lagi." };
+      }
     }
     // Minta browser agar data situs ini tidak dihapus otomatis saat memori HP menipis.
     if (typeof navigator !== "undefined" && navigator.storage && navigator.storage.persist) {
@@ -721,6 +743,7 @@ const Store = (function () {
   function resetOfficeSettings(adminName) {
     if (!DEFAULT_OFFICE_SETTINGS) return { ok: false, error: "Konfigurasi bawaan tidak ditemukan." };
     localStorage.removeItem(KEYS.officeSettings);
+    writeOfficeCookie(null);
     applyOfficeSettingsToConfig(DEFAULT_OFFICE_SETTINGS);
     return { ok: true, data: DEFAULT_OFFICE_SETTINGS };
   }
