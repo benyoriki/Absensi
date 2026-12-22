@@ -18,7 +18,7 @@
    otomatis membuang cache versi sebelumnya saat diaktifkan kembali.
    ========================================================================== */
 
-const CACHE_VERSION = "digitalprg-shell-v64";
+const CACHE_VERSION = "digitalprg-shell-v65";
 const APP_SHELL = [
   "index.html",
   "register.html",
