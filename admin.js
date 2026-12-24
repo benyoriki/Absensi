@@ -1260,9 +1260,9 @@
     if (saved && saved.updatedAt) {
       const d = new Date(saved.updatedAt);
       const timeStr = d.toTimeString().slice(0, 5);
-      el.settingUpdatedNote.textContent = `Versi 64. Terakhir diubah oleh ${saved.updatedBy || "Admin"} pada ${formatDateID(Store.localDateKey(d))} pukul ${timeStr}.`;
+      el.settingUpdatedNote.textContent = `Versi 66. Terakhir diubah oleh ${saved.updatedBy || "Admin"} pada ${formatDateID(Store.localDateKey(d))} pukul ${timeStr}.`;
     } else {
-      el.settingUpdatedNote.textContent = "Versi 64. Masih memakai koordinat bawaan dari config.js (belum pernah diubah lewat menu ini).";
+      el.settingUpdatedNote.textContent = "Versi 66. Masih memakai koordinat bawaan dari config.js (belum pernah diubah lewat menu ini).";
     }
   }
 

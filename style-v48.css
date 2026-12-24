@@ -229,3 +229,51 @@ html:root:not(.z) body .more-tile#more-logout-btn{grid-column:1/-1;color:var(--d
 }
 
 /* Pengambil foto absen dipindah ke style-v51.css (v51 "Neural Lens"). */
+
+/* ==========================================================================
+   v66 — perbaikan tampilan HP
+   ========================================================================== */
+/* 1. Menu bawah terjepit: tinggi dulu dikunci 64px padahal ruang garis
+      navigasi HP (safe area) ikut dipotong dari dalamnya. */
+html:root:not(.z) body.pg-emp .bottom-nav,
+html:root:not(.z) body.pg-admin .bottom-nav{height:auto;min-height:var(--bottomnav-h);box-sizing:border-box}
+html:root:not(.z) body .bottom-nav__item{min-width:0;line-height:1.2}
+html:root:not(.z) body .bottom-nav__item > span:not(.inline-icon):not(.nav-chat-badge){max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* tablet: menu melayang sudah dinaikkan setinggi safe area, jangan dua kali */
+@media (min-width:600px) and (max-width:899px){
+  html:root:not(.z) body.pg-emp .bottom-nav,
+  html:root:not(.z) body.pg-admin .bottom-nav{padding-bottom:.4rem}
+}
+/* 2. Grup chat: ruang kosong di bawah kolom ketik & tinggi panel */
+@media (max-width:899px){
+  html:root:not(.z) body .chat-shell__composer{padding-bottom:.6rem}
+  html:root:not(.z) body .chat-shell{height:calc(100dvh - var(--header-h) - var(--bottomnav-h) - 5.4rem - env(safe-area-inset-bottom,0px));min-height:320px}
+}
+/* 3. Judul "Lokasi & Validasi GPS" tertimpa label status */
+html:root:not(.z) body.pg-emp .location-card .card__head{flex-wrap:wrap;row-gap:.4rem}
+html:root:not(.z) body.pg-emp .location-card .card__head .pill{margin-left:auto}
+/* 4. Kartu statistik admin: kotak ikon putih di mode gelap & ikon terlalu kecil */
+html[data-theme="dark"]:root:not(.z) body.pg-admin .stat-card--info .stat-card__icon{background:#12264A!important;color:#8FB4FF!important}
+html:root:not(.z) body.pg-admin .stat-card__icon{padding:0}
+html:root:not(.z) body.pg-admin .stat-card__icon svg{width:19px;height:19px;min-width:19px;min-height:19px;flex:none}
+/* 5. Layar sempit: judul header tertimpa tombol instal */
+html:root:not(.z) body.pg-emp .app-header__brand,
+html:root:not(.z) body.pg-admin .app-header__brand{min-width:0;flex:1 1 auto}
+html:root:not(.z) body .app-header .brand-text{min-width:0}
+html:root:not(.z) body .app-header .brand-text h1,
+html:root:not(.z) body .app-header .brand-text p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:420px){
+  html:root:not(.z) body.pg-emp .app-header,
+  html:root:not(.z) body.pg-admin .app-header{gap:.35rem;padding-left:.6rem;padding-right:.6rem}
+  html:root:not(.z) body .app-header .brand-text h1{font-size:.92rem}
+}
+@media (max-width:360px){
+  html:root:not(.z) body .app-header .brand-mark{display:none}
+  /* 6. Teks jarak GPS bertabrakan, label menu terpotong, tombol sesak */
+  html:root:not(.z) body.pg-emp .location-card .radar-wrap{display:none}
+  html:root:not(.z) body.pg-emp .location-card .gps-actions{flex-wrap:wrap}
+  html:root:not(.z) body.pg-emp .location-card .gps-actions .btn{flex:1 1 10rem}
+  html:root:not(.z) body .bottom-nav{padding-left:.2rem;padding-right:.2rem;gap:0}
+  html:root:not(.z) body .bottom-nav__item > span:not(.inline-icon):not(.nav-chat-badge){font-size:.66rem}
+}
+@media (max-width:360px){html:root:not(.z) body.pg-emp .location-card .gps-layout{display:block}}
