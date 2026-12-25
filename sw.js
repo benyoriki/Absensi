@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DIGITAL PRG ATTENDANCE — SERVICE WORKER (v66)
+   DIGITAL PRG ATTENDANCE — SERVICE WORKER (v67)
    ==========================================================================
    Tujuan: (1) memenuhi syarat "installable PWA" di Chrome/Edge/Android
    (Add to Home Screen benar-benar muncul sebagai app, bukan cuma shortcut
@@ -18,7 +18,7 @@
    otomatis membuang cache versi sebelumnya saat diaktifkan kembali.
    ========================================================================== */
 
-const CACHE_VERSION = "digitalprg-shell-v66";
+const CACHE_VERSION = "digitalprg-shell-v67";
 const APP_SHELL = [
   "index.html",
   "register.html",
@@ -47,6 +47,8 @@ const APP_SHELL = [
   "ui-enhance.js?v=66",
   "admin.js?v=66",
   "register.js?v=66",
+  "register-ui.js?v=67",
+  "style-v67.css?v=67",
   "manifest.webmanifest",
   "logo-192.png",
   "logo-512.png",

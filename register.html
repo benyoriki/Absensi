@@ -82,9 +82,10 @@
 <link rel="stylesheet" href="style-v44.css?v=66" />
 <link rel="stylesheet" href="style-v46.css?v=66" />
 <link rel="stylesheet" href="style-v48.css?v=66" />
+<link rel="stylesheet" href="style-v67.css?v=67" />
 <script src="adapt.js?v=66"></script>
 </head>
-<body>
+<body class="pg-reg">
 <div id="app-loading-screen" class="dl" role="status" aria-live="polite" aria-label="Memuat halaman">
   <div class="dl__bg" aria-hidden="true"><i class="dl__orb dl__orb--a"></i><i class="dl__orb dl__orb--b"></i><i class="dl__grid"></i></div>
   <div class="dl__stage">
@@ -132,104 +133,97 @@
 
     <!-- ============ FORM VIEW ============ -->
     <div id="view-form">
-      <div class="auth-brand">
-        <span class="auth-brand__mark" aria-hidden="true">
-          <img src="logo-192.png" alt="" class="auth-brand__mark-img" />
-        </span>
-        <div class="auth-brand__text">
-          <h1>Daftar Akun Karyawan</h1>
-          <p>PT. Digital PRG</p>
-          <p class="brand-credit">website developer <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></p>
-        </div>
+      <header class="rg-hero">
+        <div class="rg-logo" aria-hidden="true"><img src="logo-192.png" alt="" /></div>
+        <span class="rg-chip"><i></i>PT. Digital PRG</span>
+        <h1>Daftar Akun<br><em>Karyawan</em></h1>
+        <p>Lengkapi data di bawah. Akun aktif setelah disetujui admin.</p>
+      </header>
+
+      <div class="rg-progress">
+        <div class="rg-progress__top"><span>Kelengkapan data</span><b id="rg-percent">0%</b></div>
+        <div class="rg-progress__track" role="progressbar" aria-label="Kelengkapan data" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="rg-bar"><i></i></div>
+        <ul><li data-step="diri">Data diri</li><li data-step="kerja">Pekerjaan</li><li data-step="aman">Keamanan</li></ul>
       </div>
-      <p class="auth-card__hint">Lengkapi data di bawah. Akun Anda akan aktif setelah disetujui admin.</p>
 
       <form id="register-form" novalidate>
-        <div class="profile-head" style="margin-bottom:.6em">
-          <div class="avatar-lg" id="photo-preview-wrap" style="cursor:pointer;overflow:hidden">
-            <img id="photo-preview" alt="" style="width:100%;height:100%;object-fit:cover;display:none" />
-            <span id="photo-placeholder">📷</span>
+        <fieldset class="rg-card" data-section="diri">
+          <legend class="rg-sr">Data diri</legend>
+          <div class="rg-card__head" aria-hidden="true"><span class="rg-num">1</span><div><b>Data diri</b><small>Identitas dan kontak Anda</small></div></div>
+          <div class="rg-photo">
+            <div class="rg-photo__ring" id="photo-preview-wrap">
+              <img id="photo-preview" alt="Pratinjau foto profil" style="display:none" />
+              <span id="photo-placeholder"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h2l1.400-2h5.200L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.500" r="3.200"/></svg></span>
+            </div>
+            <div class="rg-photo__text">
+              <button type="button" class="rg-upload" id="photo-pick-btn">Unggah foto profil</button>
+              <input type="file" id="photo-input" accept="image/*" hidden />
+              <p>Opsional · JPG/PNG · maks 2MB</p>
+            </div>
           </div>
-          <div>
-            <button type="button" class="btn btn--ghost btn--sm" id="photo-pick-btn">Unggah Foto Profil</button>
-            <input type="file" id="photo-input" accept="image/*" hidden />
-            <p class="field-hint">Opsional. JPG/PNG, maks 2MB.</p>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div>
-            <label for="reg-name">Nama Lengkap</label>
-            <input id="reg-name" type="text" placeholder="Contoh: Budi Santoso" maxlength="60" required />
+          <div class="rg-field">
+            <label for="reg-name">Nama lengkap</label>
+            <div class="rg-box"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><input id="reg-name" type="text" placeholder="Budi Santoso" maxlength="60" autocomplete="name" required /><span class="rg-ok" aria-hidden="true">✓</span></div>
             <span class="field-error" id="reg-name-error" role="alert"></span>
           </div>
-          <div>
-            <label for="reg-id">ID Karyawan</label>
-            <input id="reg-id" type="text" placeholder="Contoh: LKN004" maxlength="20" required />
+          <div class="rg-field">
+            <label for="reg-id">ID karyawan</label>
+            <div class="rg-box"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.6-2 3-2s2.4.5 3 2M14 10h4M14 14h3"/></svg><input id="reg-id" type="text" placeholder="LKN004" maxlength="20" autocapitalize="characters" autocomplete="off" required /><span class="rg-ok" aria-hidden="true">✓</span></div>
             <span class="field-error" id="reg-id-error" role="alert"></span>
           </div>
-        </div>
-
-        <label for="reg-degree">Gelar Akademik (opsional)</label>
-        <input id="reg-degree" type="text" placeholder="Contoh: S.Kom, S.T., M.M." maxlength="20" />
-
-        <div class="field-row">
-          <div>
+          <div class="rg-field">
+            <label for="reg-degree">Gelar akademik <em>opsional</em></label>
+            <div class="rg-box"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.500"/></svg><input id="reg-degree" type="text" placeholder="S.Kom, S.T., M.M." maxlength="20" /><span class="rg-ok" aria-hidden="true">✓</span></div>
+          </div>
+          <div class="rg-field">
             <label for="reg-phone">Nomor HP</label>
-            <input id="reg-phone" type="tel" placeholder="08xxxxxxxxxx" maxlength="15" required />
+            <div class="rg-box"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg><input id="reg-phone" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" maxlength="15" autocomplete="tel" required /><span class="rg-ok" aria-hidden="true">✓</span></div>
             <span class="field-error" id="reg-phone-error" role="alert"></span>
           </div>
-          <div>
+          <div class="rg-field">
             <label for="reg-email">Email</label>
-            <input id="reg-email" type="email" placeholder="nama@email.com" required />
+            <div class="rg-box"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="reg-email" type="email" placeholder="nama@email.com" autocomplete="email" required /><span class="rg-ok" aria-hidden="true">✓</span></div>
             <span class="field-error" id="reg-email-error" role="alert"></span>
           </div>
-        </div>
+        </fieldset>
 
-        <div class="field-row">
-          <div>
+        <fieldset class="rg-card" data-section="kerja">
+          <legend class="rg-sr">Pekerjaan</legend>
+          <div class="rg-card__head" aria-hidden="true"><span class="rg-num">2</span><div><b>Pekerjaan</b><small>Posisi di perusahaan</small></div></div>
+          <div class="rg-field">
             <label for="reg-position">Jabatan</label>
-            <input id="reg-position" type="text" placeholder="Contoh: Staff Kandang" required />
+            <div class="rg-box"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><input id="reg-position" type="text" placeholder="Staff Kandang" required /><span class="rg-ok" aria-hidden="true">✓</span></div>
             <span class="field-error" id="reg-position-error" role="alert"></span>
           </div>
-          <div>
+          <div class="rg-field">
             <label for="reg-department">Departemen</label>
-            <select id="reg-department" required>
-              <option value="">Pilih departemen</option>
-              <option>Operasional</option>
-              <option>Gudang</option>
-              <option>IT</option>
-              <option>Keuangan</option>
-              <option>Human Resources</option>
-              <option>Pemasaran</option>
-            </select>
+            <div class="rg-box"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"/></svg><select id="reg-department" required><option value="">Pilih departemen</option><option>Operasional</option><option>Gudang</option><option>IT</option><option>Keuangan</option><option>Human Resources</option><option>Pemasaran</option></select><span class="rg-ok" aria-hidden="true">✓</span></div>
             <span class="field-error" id="reg-department-error" role="alert"></span>
           </div>
-        </div>
+        </fieldset>
 
-        <div class="field-row">
-          <div>
-            <label for="reg-password">Kata Sandi</label>
-            <div class="pw-field">
-              <input id="reg-password" name="k_reg1" type="text" class="pw-mask" data-no-leak="1" autocomplete="off" spellcheck="false" data-1p-ignore="true" placeholder="Minimal 6 karakter" minlength="6" required />
-              <button type="button" class="pw-toggle" data-toggle-for="reg-password" aria-label="Tampilkan kata sandi">👁</button>
-            </div>
+        <fieldset class="rg-card" data-section="aman">
+          <legend class="rg-sr">Keamanan</legend>
+          <div class="rg-card__head" aria-hidden="true"><span class="rg-num">3</span><div><b>Keamanan</b><small>Untuk masuk ke akun</small></div></div>
+          <div class="rg-field">
+            <label for="reg-password">Kata sandi</label>
+            <div class="rg-box pw-field"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="reg-password" name="k_reg1" type="text" class="pw-mask" data-no-leak="1" autocomplete="off" spellcheck="false" data-1p-ignore="true" placeholder="Minimal 6 karakter" minlength="6" required /><button type="button" class="pw-toggle" data-toggle-for="reg-password" aria-label="Tampilkan kata sandi">👁</button></div>
+            <div class="rg-meter" id="rg-meter" data-level="0"><i></i><i></i><i></i><i></i></div><small class="rg-note" id="rg-meter-text" aria-live="polite">Gabungkan huruf, angka, dan simbol.</small>
             <span class="field-error" id="reg-password-error" role="alert"></span>
           </div>
-          <div>
-            <label for="reg-password2">Konfirmasi Kata Sandi</label>
-            <div class="pw-field">
-              <input id="reg-password2" name="k_reg2" type="text" class="pw-mask" data-no-leak="1" autocomplete="off" spellcheck="false" data-1p-ignore="true" placeholder="Ulangi kata sandi" minlength="6" required />
-              <button type="button" class="pw-toggle" data-toggle-for="reg-password2" aria-label="Tampilkan kata sandi">👁</button>
-            </div>
+          <div class="rg-field">
+            <label for="reg-password2">Konfirmasi kata sandi</label>
+            <div class="rg-box pw-field"><svg class="rg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6Z"/><path d="m8.500 12 2.500 2.500 4.500-5"/></svg><input id="reg-password2" name="k_reg2" type="text" class="pw-mask" data-no-leak="1" autocomplete="off" spellcheck="false" data-1p-ignore="true" placeholder="Ulangi kata sandi" minlength="6" required /><button type="button" class="pw-toggle" data-toggle-for="reg-password2" aria-label="Tampilkan kata sandi">👁</button></div>
+            <small class="rg-note" id="rg-match" aria-live="polite"></small>
             <span class="field-error" id="reg-password2-error" role="alert"></span>
           </div>
-        </div>
+        </fieldset>
 
-        <button type="submit" class="btn btn--primary btn--block" style="margin-top:1.4em">DAFTAR SEKARANG</button>
+        <button type="submit" class="rg-submit">Daftar sekarang <span aria-hidden="true">→</span></button>
       </form>
 
       <p class="auth-foot">Sudah punya akun? <a href="index.html" class="link-btn" style="text-decoration:none">Masuk di sini</a></p>
+      <p class="rg-credit">website developer <a href="https://benyoriki.com/" target="_blank" rel="noopener">benyoriki.com</a></p>
     </div>
 
     <!-- ============ PENDING STATUS VIEW ============ -->
@@ -255,5 +249,6 @@
 <script src="ui-common.js?v=66"></script>
 <script src="modal.js?v=66"></script>
 <script src="register.js?v=66"></script>
+<script src="register-ui.js?v=67"></script>
 </body>
 </html>
